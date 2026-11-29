@@ -169,6 +169,7 @@ export const seletores = {
     radioVaga: 'input[type="radio"]',
     resumoContexto: ".training-context-summary",
     progressoPergunta: ".question-progress",
+    cronometro: '[role="timer"]',
     mensagem: ".chat-thread .chat-message",
     resposta: 'textarea[name="resposta"]',
     finalizar: ".chat-composer-finished button",
@@ -533,6 +534,32 @@ export const dadosCdu = {
 export const dadosCaminhoFeliz = {
   senhaRedefinida: "NovaSenhaSeguraE2E123!",
   totalPerguntas: 3,
+  analisesPorPergunta: [
+    {
+      numero: 1,
+      pergunta: textos.treino.perguntaIa(1),
+      resposta: textos.treino.respostaDemonstracao(1),
+      situacao: "CORRETA",
+      explicacao: "A resposta atende à pergunta.",
+      respostaEsperada: null,
+    },
+    {
+      numero: 2,
+      pergunta: textos.treino.perguntaIa(2),
+      resposta: textos.treino.respostaDemonstracao(2),
+      situacao: "PARCIAL",
+      explicacao: "Faltou um exemplo concreto.",
+      respostaEsperada: "Apresente um exemplo técnico e explique o raciocínio.",
+    },
+    {
+      numero: 3,
+      pergunta: textos.treino.perguntaIa(3),
+      resposta: textos.treino.respostaDemonstracao(3),
+      situacao: "INCORRETA",
+      explicacao: "A resposta precisa cobrir o conceito solicitado.",
+      respostaEsperada: "Explique o conceito pedido com um exemplo aplicável.",
+    },
+  ],
   habilidadeMockInicial: {
     id: "habilidade-caminho-feliz",
     nome: "React",

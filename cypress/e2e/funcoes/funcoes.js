@@ -406,6 +406,8 @@ export function prepararTreinoComIA(vaga = null, { falharUmaVez = false } = {}) 
       numero: i + 1,
       texto: textos.treino.perguntaIa(i + 1),
       resposta: respostas[i] ?? null,
+      criadoEm: new Date().toISOString(),
+      expiradaEm: null,
     })),
   });
   cy.intercept(metodosHttp.get, endpoints.treinoEmAndamento, {
@@ -446,6 +448,7 @@ export function prepararTreinoComIA(vaga = null, { falharUmaVez = false } = {}) 
         data: datasCypress.treinoConcluido,
         pontosFortes: valoresCdu.pontosFortes,
         pontosMelhoria: valoresCdu.pontosMelhoria,
+        analisesPorPergunta: dadosCaminhoFeliz.analisesPorPergunta,
       },
     });
   }).as(aliases.avaliarTreinoIA);

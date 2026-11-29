@@ -180,7 +180,7 @@ def test_provedor_nvidia_retorna_rubrica_com_evidencia_literal(monkeypatch) -> N
             "vaga": None,
             "interacoes": [
                 {
-                    "numero": 1,
+                    "numero": 2,
                     "pergunta": "Como trataria falhas?",
                     "resposta": "Use timeout e backoff.",
                 }
@@ -195,10 +195,43 @@ def test_provedor_nvidia_retorna_rubrica_com_evidencia_literal(monkeypatch) -> N
     assert resultado["avaliacoes_por_pergunta"] == [
         {
             **corpo_avaliacao["avaliacoes_por_pergunta"][0],
+            "numero": 2,
             "pergunta": "Como trataria falhas?",
         }
     ]
-    assert resultado["versao_prompt"] == "avaliacao-3"
+    assert resultado["versao_prompt"] == "avaliacao-6"
+
+
+def test_avaliacao_individual_omite_perguntas_excedentes_do_provedor(monkeypatch) -> None:
+    async def gerar_json_falso(*args, **kwargs):
+        return {
+            "avaliacoes_por_pergunta": [
+                {"numero": 1},
+                {"numero": 2, "resposta_referencia": "Exemplo correto."},
+                {"numero": 3},
+            ],
+            "pontos_fortes": ["Ponto forte."],
+            "pontos_melhoria": ["Melhoria."],
+            "nivel_confianca": "MEDIA",
+            "limitacoes": "Avaliação individual.",
+        }
+
+    provedor = ProvedorNvidia()
+    monkeypatch.setattr(provedor, "_gerar_json", gerar_json_falso)
+    entrada = GerarAvaliacaoEntrada.model_validate({
+        "id_correlacao": "correlacao-teste",
+        "tipo_contexto": "HABILIDADES",
+        "habilidades": [{"nome": "Python", "nivel": 4}],
+        "interacoes": [{"numero": 2, "pergunta": "Como usa Python?", "resposta": "Uso funções."}],
+    })
+
+    resultado = asyncio.run(provedor.gerar_avaliacao(entrada))
+
+    assert resultado["avaliacoes_por_pergunta"] == [{
+        "numero": 2,
+        "pergunta": "Como usa Python?",
+        "resposta_referencia": "Exemplo correto.",
+    }]
 
 
 def test_provedor_nvidia_consulta_resultado_assincrono(monkeypatch) -> None:
@@ -386,7 +419,7 @@ def test_avaliacao_envia_interacoes_e_retorna_versoes(monkeypatch) -> None:
     assert resultado["avaliacoes_por_pergunta"][0]["pergunta"] == "Como otimizar uma consulta?"
     assert resultado["pontos_fortes"] == ["Explicou o custo da solução."]
     assert resultado["versao_modelo"] == config.configuracoes.modelo_nvidia
-    assert resultado["versao_prompt"] == "avaliacao-3"
+    assert resultado["versao_prompt"] == "avaliacao-6"
 
 
 def test_pergunta_seguinte_inclui_nivel_e_historico_para_evitar_repeticao(monkeypatch) -> None:

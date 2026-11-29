@@ -720,7 +720,7 @@ class FluxosAplicacaoIntegracaoTest {
     }
 
     @Test
-    void falhaDaIaPreservaPerguntaERetentativaSalvaRespostaUmaVez() throws Exception {
+    void falhaDaIaPreservaRespostaERetentativaGeraPerguntaUmaVez() throws Exception {
         var csrf = obterProtecaoCsrf();
         String email = "retentativa-treino-" + UUID.randomUUID() + "@exemplo.test";
         cadastrarAluno(email, csrf);
@@ -759,7 +759,7 @@ class FluxosAplicacaoIntegracaoTest {
         assertEquals(503, postarAutenticado(caminho, corpo, csrf, token).statusCode());
         var retomada = json().readTree(obterAutenticado("/v1/treinos/em-andamento", token).body());
         assertEquals(1, retomada.get("perguntas").size());
-        assertTrue(retomada.get("perguntas").get(0).get("resposta").isNull());
+        assertEquals("Resposta preservada", retomada.get("perguntas").get(0).get("resposta").asString());
 
         var repeticao = postarAutenticado(caminho, corpo, csrf, token);
         assertEquals(200, repeticao.statusCode(), repeticao.body());
@@ -767,6 +767,53 @@ class FluxosAplicacaoIntegracaoTest {
         assertEquals("Resposta preservada", atualizada.get("perguntas").get(0).get("resposta").asString());
         assertEquals(2, atualizada.get("perguntas").size());
         assertEquals(200, postarAutenticado(caminho, corpo, csrf, token).statusCode());
+    }
+
+    @Test
+    void prazoExpiradoBloqueiaRespostaEAvancaSemInventarTexto() throws Exception {
+        var csrf = obterProtecaoCsrf();
+        String email = "prazo-treino-" + UUID.randomUUID() + "@exemplo.test";
+        cadastrarAluno(email, csrf);
+        concederPlanoIndividual(email);
+        String token = autenticar(email, csrf);
+        String treinoId = iniciarTreinoCruzado(csrf, token);
+        var sessao = json().readTree(obterAutenticado("/v1/treinos/em-andamento", token).body());
+        String perguntaId = sessao.get("perguntas").get(0).get("id").asString();
+        assertFalse(sessao.get("perguntas").get(0).get("criadoEm").isNull());
+        try (var conexao = fonteDeDados.getConnection(); var comando = conexao.prepareStatement(
+                "UPDATE perguntas_entrevista SET criado_em=now()-interval '4 minutes' WHERE objeto=?")) {
+            comando.setObject(1, UUID.fromString(perguntaId));
+            assertEquals(1, comando.executeUpdate());
+        }
+        var tardia = postarAutenticado("/v1/treinos/" + treinoId + "/respostas", """
+                {"perguntaId":"%s","resposta":"Resposta tardia"}
+                """.formatted(perguntaId), csrf, token);
+        assertEquals(409, tardia.statusCode(), tardia.body());
+
+        var avanco = postarAutenticado("/v1/treinos/" + treinoId + "/avancar", "{}", csrf, token);
+        assertEquals(200, avanco.statusCode(), avanco.body());
+        sessao = json().readTree(avanco.body());
+        assertEquals(2, sessao.get("perguntas").size());
+        assertTrue(sessao.get("perguntas").get(0).get("resposta").isNull());
+        assertFalse(sessao.get("perguntas").get(0).get("expiradaEm").isNull());
+        assertEquals(409, postarAutenticado("/v1/treinos/" + treinoId + "/avancar",
+                "{}", csrf, token).statusCode());
+
+        for (int numero = 2; numero <= 3; numero++) {
+            String id = sessao.get("perguntas").get(numero - 1).get("id").asString();
+            var resposta = postarAutenticado("/v1/treinos/" + treinoId + "/respostas", """
+                    {"perguntaId":"%s","resposta":"Resposta %d"}
+                    """.formatted(id, numero), csrf, token);
+            assertEquals(200, resposta.statusCode(), resposta.body());
+            sessao = json().readTree(resposta.body());
+        }
+        when(clienteIa.gerarAvaliacao(any())).thenAnswer(invocacao -> {
+            GerarAvaliacaoEntrada entrada = invocacao.getArgument(0);
+            assertEquals("", entrada.interacoes().getFirst().resposta());
+            return avaliacaoDeTeste();
+        });
+        var conclusao = postarAutenticado("/v1/treinos/" + treinoId + "/concluir", "{}", csrf, token);
+        assertEquals(200, conclusao.statusCode(), conclusao.body());
     }
 
     @Test
@@ -863,6 +910,7 @@ class FluxosAplicacaoIntegracaoTest {
         return new AvaliacaoPergunta(
                 numero,
                 "Pergunta " + numero,
+                "Resposta de referência " + numero,
                 List.of(
                         new CriterioAvaliacao(CriterioRubrica.CORRECAO_TECNICA, 4,
                                 "Resposta correta.", "Resposta " + numero),

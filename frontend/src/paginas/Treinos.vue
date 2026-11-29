@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import axios from "axios";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import {
   ArrowRight,
   BriefcaseBusiness,
   Check,
-  ChevronLeft,
   Clock3,
   Code2,
   MessageSquareText,
@@ -31,6 +30,91 @@ const mensagemErro = ref("");
 const processando = ref(false);
 const totalPerguntas = 3;
 const perguntas = computed(() => estado.perguntasDoTreino);
+const respostasExpandidas = ref<number[]>([]);
+const conclusaoAutomaticaTentada = ref<string | null>(null);
+const limiteRespostaLonga = 300;
+watch(() => estado.sessaoTreino?.id, () => {
+  respostasExpandidas.value = [];
+  conclusaoAutomaticaTentada.value = null;
+});
+
+function textoDaResposta(resposta: string, indice: number) {
+  return resposta.length > limiteRespostaLonga && !respostasExpandidas.value.includes(indice)
+    ? `${resposta.slice(0, 280).trimEnd()}…`
+    : resposta;
+}
+
+function alternarResposta(indice: number) {
+  respostasExpandidas.value = respostasExpandidas.value.includes(indice)
+    ? respostasExpandidas.value.filter((item) => item !== indice)
+    : [...respostasExpandidas.value, indice];
+}
+const agora = ref(Date.now());
+let intervaloCronometro: ReturnType<typeof setInterval> | undefined;
+let proximaTentativaAvanco = 0;
+const perguntaEmAndamento = computed(() =>
+  estado.sessaoTreino?.perguntas[estado.respostas.length],
+);
+const chatThread = ref<HTMLElement | null>(null);
+watch(
+  () => perguntaEmAndamento.value?.id,
+  async (perguntaId) => {
+    if (!perguntaId) return;
+    await nextTick();
+    if (chatThread.value) chatThread.value.scrollTop = chatThread.value.scrollHeight;
+  },
+  { immediate: true, flush: "post" },
+);
+const segundosRestantes = computed(() => {
+  const pergunta = perguntaEmAndamento.value;
+  if (!pergunta || pergunta.expiradaEm) return 0;
+  return Math.max(0, Math.ceil((Date.parse(pergunta.criadoEm) + 180_000 - agora.value) / 1000));
+});
+const cronometro = computed(() =>
+  `${String(Math.floor(segundosRestantes.value / 60)).padStart(2, "0")}:${String(segundosRestantes.value % 60).padStart(2, "0")}`,
+);
+
+async function avancarSeExpirada(forcar = false) {
+  if (!estado.treinoAtivo || processando.value || Date.now() < proximaTentativaAvanco) return;
+  const ultima = estado.sessaoTreino?.perguntas.at(-1);
+  if (estado.respostas.length === totalPerguntas && ultima?.expiradaEm) {
+    const chave = `${estado.sessaoTreino?.id}:${ultima.id}`;
+    if (conclusaoAutomaticaTentada.value !== chave) {
+      conclusaoAutomaticaTentada.value = chave;
+      await encerrar();
+    }
+    return;
+  }
+  const precisaGerarProxima = !perguntaEmAndamento.value && !!ultima
+    && (ultima.expiradaEm !== null || ultima.resposta !== null)
+    && ultima.numero < totalPerguntas;
+  if (!forcar && !precisaGerarProxima && (!perguntaEmAndamento.value || segundosRestantes.value > 0)) return;
+  processando.value = true;
+  try {
+    await estado.avancarPergunta();
+    respostaEmEdicao.value = "";
+    mensagemErro.value = "";
+    if (estado.respostas.length === totalPerguntas
+      && estado.sessaoTreino?.perguntas.at(-1)?.expiradaEm) {
+      conclusaoAutomaticaTentada.value = `${estado.sessaoTreino.id}:${estado.sessaoTreino.perguntas.at(-1)?.id}`;
+      await encerrar();
+    }
+  } catch (erro) {
+    proximaTentativaAvanco = Date.now() + 5000;
+    mensagemErro.value = mensagemDaFalha(erro, false);
+  } finally {
+    processando.value = false;
+  }
+}
+
+onMounted(() => {
+  intervaloCronometro = setInterval(() => {
+    agora.value = Date.now();
+    void avancarSeExpirada();
+  }, 1000);
+  void avancarSeExpirada();
+});
+onUnmounted(() => { if (intervaloCronometro) clearInterval(intervaloCronometro); });
 watch(
   () => estado.vagaEmTreinamento,
   (vaga) => { if (estado.treinoAtivo) modo.value = vaga ? "vaga" : "habilidades"; },
@@ -110,7 +194,9 @@ async function encerrar() {
     await estado.concluirTreino();
     await roteador.push("/feedback");
   } catch (erro) {
-    mensagemErro.value = mensagemDaFalha(erro, true);
+    mensagemErro.value = axios.isAxiosError(erro) && erro.response?.status === 502
+      ? "Não foi possível gerar o feedback. Suas respostas estão salvas; tente finalizar novamente."
+      : mensagemDaFalha(erro, true);
   } finally {
     definirMensagemCarregamentoGlobal();
     processando.value = false;
@@ -125,7 +211,13 @@ async function responder() {
     await estado.responder(respostaEmEdicao.value);
     respostaEmEdicao.value = "";
   } catch (erro) {
-    mensagemErro.value = mensagemDaFalha(erro, true);
+    if (axios.isAxiosError(erro) && erro.response?.data?.codigo === "prazo_esgotado") {
+      respostaEmEdicao.value = "";
+      processando.value = false;
+      await avancarSeExpirada(true);
+    } else {
+      mensagemErro.value = mensagemDaFalha(erro, true);
+    }
   } finally {
     processando.value = false;
   }
@@ -319,33 +411,25 @@ async function cancelar() {
   </template>
   <template v-else>
     <div class="interview-top">
-      <button
-        class="btn btn-link p-0"
-        :disabled="estado.respostas.length !== totalPerguntas || processando"
-        @click="encerrar"
-      >
-        <ChevronLeft :size="16" /> Finalizar treino</button
-      ><span class="interview-status"><i /> ENTREVISTA EM ANDAMENTO</span
-      ><button class="btn btn-link text-danger p-0" :disabled="processando" @click="cancelar">Cancelar treino</button
-      ><span class="text-secondary small"
-        ><Clock3 :size="14" /> Entrevista técnica</span
-      >
+      <span class="interview-status"><i aria-hidden="true" /> Entrevista em andamento</span>
+      <div class="interview-top-actions">
+        <span v-if="perguntaEmAndamento" class="interview-timer"
+          :class="{ 'interview-timer-urgent': segundosRestantes <= 30 }"
+          role="timer" aria-label="Tempo restante para responder à pergunta"
+          ><Clock3 :size="18" /> {{ cronometro }}</span
+        >
+        <button
+          type="button"
+          class="btn btn-outline-danger interview-cancel"
+          :disabled="processando"
+          @click="cancelar"
+        >Cancelar treino</button>
+      </div>
     </div>
-    <div class="row g-3">
+    <div class="row g-3 interview-layout">
       <div class="col-xl-8">
         <section class="card interview-card">
           <div class="card-body">
-            <div class="d-flex align-items-center gap-2 interview-heading">
-              <div class="flex-grow-1">
-                <strong>IVIS <Etiqueta tom="purple">Simulação</Etiqueta></strong
-                ><small class="d-block">{{ estado.contextoTreino }}</small>
-              </div>
-            </div>
-            <div class="alert alert-warning mt-3 mb-0">
-              As perguntas e a avaliação são solicitadas pelo backend. Suas
-              respostas são salvas no servidor e podem ser retomadas após
-              recarregar a página.
-            </div>
             <div
               v-if="mensagemErro"
               class="alert alert-danger mt-3 mb-0"
@@ -358,6 +442,7 @@ async function cancelar() {
                 >PERGUNTA {{ estado.perguntaAtual + 1 }} DE
                 {{ totalPerguntas }}</span
               ><span v-else>ENTREVISTA CONCLUÍDA</span>
+              <small v-if="perguntaEmAndamento">Você tem até 3 minutos para responder</small>
               <div class="progress">
                 <div
                   class="progress-bar"
@@ -368,7 +453,7 @@ async function cancelar() {
               </div>
             </div>
             <div class="chat-panel">
-              <div class="chat-thread">
+              <div ref="chatThread" class="chat-thread">
                 <div
                   v-for="(resposta, indice) in estado.respostas"
                   :key="indice"
@@ -382,9 +467,16 @@ async function cancelar() {
                   <div class="chat-message user-message">
                     <div>
                       <strong
-                        >Você <small>resposta {{ indice + 1 }}</small></strong
+                        >Você <small>{{ resposta ? `resposta ${indice + 1}` : "tempo esgotado" }}</small></strong
                       >
-                      <p>{{ resposta }}</p>
+                      <p>{{ resposta ? textoDaResposta(resposta, indice) : "Pergunta não respondida no prazo de 3 minutos." }}</p>
+                      <button
+                        v-if="resposta.length > limiteRespostaLonga"
+                        type="button"
+                        class="chat-read-more"
+                        :aria-expanded="respostasExpandidas.includes(indice)"
+                        @click="alternarResposta(indice)"
+                      >{{ respostasExpandidas.includes(indice) ? "Ler menos" : "Ler mais" }}</button>
                     </div>
                   </div>
                 </div>
@@ -404,7 +496,7 @@ async function cancelar() {
                   <div>
                     <strong>IVIS <small>concluído</small></strong>
                     <p>
-                      Você respondeu às três perguntas. Finalize para registrar
+                      As três perguntas foram concluídas. Finalize para registrar
                       a avaliação e consultar o feedback.
                     </p>
                   </div>
@@ -457,11 +549,9 @@ async function cancelar() {
         </section>
       </div>
       <div class="col-xl-4">
-        <aside class="card">
+        <aside class="card interview-aside">
           <div class="card-body">
-            <h2 class="panel-title">
-              Contexto deste treino
-            </h2>
+            <h2 class="panel-title">Sobre esta entrevista</h2>
             <hr />
             <div class="interview-detail">
               <small>OBJETIVO</small
@@ -491,8 +581,9 @@ async function cancelar() {
                 >Condição de encerramento</strong
               >
               <p>
-                Responda às {{ totalPerguntas }} perguntas e finalize para ver
-                o feedback.
+                Você tem 3 minutos para cada pergunta. Sem resposta no prazo,
+                a entrevista avança. Após as {{ totalPerguntas }} perguntas,
+                finalize para ver o feedback.
               </p>
             </div>
           </div>

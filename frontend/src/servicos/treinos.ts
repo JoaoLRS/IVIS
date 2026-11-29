@@ -7,6 +7,14 @@ export interface PerguntaTreino {
   numero: number;
   texto: string;
   resposta: string | null;
+  criadoEm: string;
+  expiradaEm: string | null;
+}
+
+export async function avancarPerguntaExpirada(treinoId: string): Promise<SessaoTreino> {
+  return (await clienteHttp.post<SessaoTreino>(
+    `/v1/treinos/${treinoId}/avancar`, {}, await configuracaoEscrita(),
+  )).data;
 }
 
 export interface SessaoTreino {

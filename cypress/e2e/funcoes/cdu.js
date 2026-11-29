@@ -908,6 +908,8 @@ export function prepararRetomadaDaEntrevista() {
       numero: indice + 1,
       texto: textos.treino.perguntaIa(indice + 1),
       resposta: respostas[indice] ?? null,
+      criadoEm: new Date().toISOString(),
+      expiradaEm: null,
     })),
   });
   prepararSessao({ habilidades: [habilidadeTesteCdu] });

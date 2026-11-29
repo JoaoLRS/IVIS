@@ -138,7 +138,7 @@ describe(
       conferirVagaCadastrada(vagaDoCaminho);
     });
 
-    it("realiza um treino com IA usando a vaga cadastrada", () => {
+    it("prepara a entrevista com IA usando a vaga cadastrada", () => {
       abrirTelaDeTreinos();
       conferirTelaDePreparacaoDoTreino();
       selecionarModoTreinoPorVaga();
@@ -146,16 +146,28 @@ describe(
       conferirContextoDaVagaNoTreino(vagaDoCaminho);
       iniciarEntrevistaComIa();
       conferirPerguntaDaIa(1);
+    });
+
+    it("responde à primeira pergunta e recebe a segunda", () => {
       responderPerguntaDaIa();
-      enviarRespostaDoTreino();
+      enviarRespostaDoTreino(2);
       conferirPerguntaDaIa(2);
+    });
+
+    it("responde à segunda pergunta e recebe a terceira", () => {
       responderPerguntaDaIa();
-      enviarRespostaDoTreino();
+      enviarRespostaDoTreino(3);
       conferirPerguntaDaIa(3);
+    });
+
+    it("responde à terceira pergunta e conclui a entrevista", () => {
       responderPerguntaDaIa();
-      enviarRespostaDoTreino();
+      enviarRespostaDoTreino(3);
       conferirTreinoProntoParaFinalizar();
       finalizarTreino();
+    });
+
+    it("mostra a pontuação e o feedback por pergunta", () => {
       conferirFeedbackDoTreino(vagaDoCaminho);
     });
 

@@ -68,6 +68,7 @@ class CriterioAvaliacao(EsquemaBase):
 class AvaliacaoPergunta(EsquemaBase):
     numero: int = Field(ge=1)
     pergunta: str = Field(min_length=1, max_length=1000)
+    resposta_referencia: str | None = Field(default=None, max_length=1500)
     criterios: list[CriterioAvaliacao] = Field(max_length=3)
     nivel_confianca: Literal["BAIXA", "MEDIA", "ALTA"]
     limitacao: str = Field(min_length=1, max_length=500)

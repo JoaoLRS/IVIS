@@ -114,6 +114,7 @@ public final class ContratoIa {
     public record AvaliacaoPergunta(
             @NotNull @Min(1) Integer numero,
             @NotBlank @Size(max = 1000) String pergunta,
+            @Size(max = 1500) @JsonProperty("resposta_referencia") String respostaReferencia,
             @NotNull @Size(max = 3) List<@Valid CriterioAvaliacao> criterios,
             @NotNull @JsonProperty("nivel_confianca") NivelConfianca nivelConfianca,
             @NotBlank @Size(max = 500) String limitacao) {

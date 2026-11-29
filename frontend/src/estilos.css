@@ -2,7 +2,7 @@
   font-family: "Roboto Mono", monospace;
   font-size: 16px;
   color: #292a35;
-  background: #f1f2f5;
+  background: #fff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --ivis-purple: #6757df;
@@ -16,7 +16,7 @@
   --bs-body-color: #292a35;
   --bs-secondary-color: #626477;
   --bs-tertiary-color: #626477;
-  --bs-body-bg: #f1f2f5;
+  --bs-body-bg: #fff;
   --bs-border-color: #ececf2;
   --bs-border-radius: 0.55rem;
 }
@@ -69,7 +69,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #f1f2f5;
+  background: #fff;
 }
 
 .app-shell {
@@ -256,7 +256,7 @@ body {
 .topbar {
   height: 67px;
   border-bottom: 1px solid #d9dbe2;
-  background: #f1f2f5;
+  background: #fff;
   padding: 0 38px;
   position: sticky;
   top: 0;
@@ -1480,6 +1480,24 @@ body {
   background: #54b587;
 }
 
+.interview-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #eeeafd;
+  color: #5a44ba;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.interview-timer-urgent {
+  background: #fff0ee;
+  color: #b83c30;
+}
+
 .interview-heading {
   padding-bottom: 14px;
   border-bottom: 1px solid #f0f0f4;
@@ -1580,7 +1598,7 @@ body {
 .chat-composer {
   padding: 12px;
   border-top: 1px solid #d9d5ce;
-  background: #f0f2f5;
+  background: #fff;
 }
 
 .chat-composer-finished {
@@ -2658,8 +2676,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 30px 16px;
-  background:
-    radial-gradient(ellipse at top left, #f0edff 0, transparent 45%), #f8f8fc;
+  background: #fff;
 }
 
 .auth-brand {
@@ -3574,6 +3591,198 @@ body {
   }
 }
 
+/* Entrevista: a pergunta e a resposta formam uma única área de trabalho. */
+.page-content .interview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  border: 1px solid #e2e5ef;
+  background: #fff;
+}
+
+.page-content .interview-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #34405c;
+  font-size: 14px !important;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.page-content .interview-status i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  min-width: 10px;
+  background: #18a368;
+  box-shadow: 0 0 0 4px #18a3681f;
+}
+
+.interview-top-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+.page-content .interview-timer {
+  min-width: 92px;
+  justify-content: center;
+  padding: 9px 12px;
+  border: 1px solid #e3dfff;
+  background: #f4f1ff;
+  color: #5140bd;
+  font-size: 16px;
+}
+
+.page-content .interview-timer-urgent {
+  border-color: #f4c4c9;
+  background: #fff0f1;
+  color: #bf263a;
+}
+
+.page-content .interview-cancel {
+  min-height: 40px;
+  padding: 8px 15px;
+  border: 1px solid #d92f43;
+  background: #fff;
+  color: #bd2237;
+  font-weight: 700;
+}
+
+.page-content .interview-cancel:hover,
+.page-content .interview-cancel:active {
+  border-color: #bd2237;
+  background: #bd2237;
+  color: #fff;
+}
+
+.page-content .interview-cancel:focus-visible {
+  outline: 3px solid #f4a7b0;
+  outline-offset: 2px;
+}
+
+.page-content .interview-layout > [class*="col-"] {
+  display: flex;
+}
+
+.page-content .interview-card,
+.page-content .interview-aside {
+  flex: 1;
+  overflow: hidden;
+  border: 1px solid #e2e5ef;
+  background: #fff;
+}
+
+.page-content .interview-card .card-body {
+  padding: 26px;
+}
+
+.page-content .question-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin: 0 0 20px;
+  color: #5140bd;
+  font-size: 14px !important;
+}
+
+.page-content .question-progress > span {
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.page-content .question-progress > small {
+  color: #59647a !important;
+  font-weight: 500;
+}
+
+.page-content .question-progress .progress {
+  width: 100%;
+  height: 6px;
+  background: #eceaf7;
+}
+
+.page-content .question-progress .progress-bar {
+  background: #6757df;
+}
+
+.page-content .chat-composer .btn-primary {
+  min-height: 40px;
+  padding: 8px 16px;
+}
+
+.page-content .interview-aside .card-body {
+  padding: 24px;
+}
+
+.page-content .interview-aside .panel-title {
+  margin: 0;
+  color: #202b45;
+  font-size: 18px !important;
+}
+
+.page-content .interview-aside hr {
+  margin: 18px 0 4px;
+  border-color: #e4e7ef;
+  opacity: 1;
+}
+
+.page-content .interview-aside .interview-detail {
+  gap: 8px;
+  padding: 16px 0;
+}
+
+.page-content .interview-aside .interview-detail small {
+  color: #58637a !important;
+  font-size: 12px !important;
+}
+
+.page-content .interview-aside .interview-detail strong {
+  color: #25304a;
+  font-size: 14px !important;
+  font-weight: 650;
+}
+
+.page-content .interview-aside .tip-card {
+  margin-top: 20px;
+  padding: 16px;
+  background: #f4f2ff;
+}
+
+.page-content .interview-aside .tip-card strong {
+  font-size: 14px !important;
+}
+
+.page-content .interview-aside .tip-card p {
+  color: #4f5870 !important;
+  font-size: 13px !important;
+  line-height: 1.65;
+}
+
+@media (max-width: 575.98px) {
+  .page-content .interview-top {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .interview-top-actions {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .page-content .interview-card .card-body,
+  .page-content .interview-aside .card-body {
+    padding: 18px;
+  }
+
+}
+
 /* Padrão visual IVIS: componentes e elementos sem cantos arredondados. */
 *,
 *::before,
@@ -4332,4 +4541,329 @@ input[type="radio"],
 :root body,
 :root body * {
   font-family: "Roboto Mono", monospace !important;
+}
+
+/* Exceção intencional ao padrão de cantos retos: indicador de atividade. */
+:root body .page-content .interview-status i {
+  border-radius: 50% !important;
+}
+
+/* Os balões da conversa conservam o visual de mensageiro. */
+:root body .page-content .chat-panel {
+  border-radius: 12px !important;
+}
+
+:root body .page-content .chat-thread .chat-message > div {
+  border-radius: 16px !important;
+}
+
+:root body .page-content .chat-thread .chat-message-current > div,
+:root body .page-content .chat-thread .user-message > div {
+  border-radius: 16px !important;
+}
+
+.page-content .chat-composer {
+  background: #fff;
+}
+
+.page-content .user-message > div,
+.page-content .user-message p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-content .chat-read-more {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #176540;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.page-content .chat-read-more:focus-visible {
+  outline: 2px solid #176540;
+  outline-offset: 3px;
+}
+
+.page-content .feedback-page {
+  display: grid;
+  gap: 18px;
+}
+
+.page-content .feedback-section-title {
+  margin: 0 0 2px;
+  color: #171c39;
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 750;
+}
+
+.page-content .feedback-overview {
+  display: grid;
+  grid-template-columns: minmax(270px, 330px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.page-content .feedback-score-panel,
+.page-content .feedback-summary-panel {
+  min-width: 0;
+  padding: clamp(22px, 2.5vw, 36px);
+  border: 1px solid #dce0ec;
+}
+
+.page-content .feedback-score-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: #fff;
+  color: #171c39;
+}
+
+.page-content .feedback-panel-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #171c39;
+}
+
+.page-content .feedback-score-panel .score-ring {
+  width: 168px;
+  height: 168px;
+  margin: 26px auto;
+  background: conic-gradient(#6757df var(--score), #e9eaf3 0);
+}
+
+.page-content .feedback-score-panel .score-ring::before {
+  inset: 10px;
+  background: #fff;
+}
+
+.page-content .feedback-score-panel .score-ring strong {
+  color: #171c39;
+  font-size: 46px;
+  line-height: 1;
+  text-align: center;
+}
+
+.page-content .feedback-score-panel .score-ring small {
+  margin-top: 7px;
+  color: #606980;
+  font-size: 11px;
+  text-align: center;
+}
+
+.page-content .feedback-score-panel p {
+  max-width: 33ch;
+  margin: auto 0 0;
+  color: #4a5066;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.page-content .feedback-summary-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.page-content .feedback-summary-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.page-content .feedback-summary-group {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #dce0ec;
+  border-top: 3px solid #38a66f;
+  background: #fff;
+}
+
+.page-content .feedback-summary-group.improvement {
+  border-top-color: #6757df;
+}
+
+.page-content .feedback-summary-empty {
+  padding: 20px;
+  border: 1px solid #dce0ec;
+  background: #fff;
+}
+
+.page-content .feedback-summary-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  color: #171c39;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.page-content .feedback-summary-group.improvement .point-icon {
+  background: #f0edff;
+  color: #6757df;
+}
+
+.page-content .feedback-summary-group ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.page-content .feedback-summary-group li,
+.page-content .feedback-summary-group p,
+.page-content .feedback-summary-empty {
+  margin: 0 0 10px;
+  color: #4a5066;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.page-content .feedback-summary-group li::marker {
+  color: #6757df;
+}
+
+.page-content .feedback-meta {
+  margin-top: auto;
+  padding-top: 22px;
+  color: #616b83;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+
+.page-content .feedback-detail-title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.page-content .feedback-actions {
+  margin-top: 4px !important;
+}
+
+.page-content .feedback-answer-grid {
+  display: grid;
+  gap: 18px;
+}
+
+.page-content .feedback-answer-card {
+  min-width: 0;
+  padding: clamp(20px, 2vw, 28px);
+  border: 1px solid #dce0ec;
+  border-top: 3px solid #38a66f;
+  background: #fff;
+}
+
+.page-content .feedback-answer-card-review {
+  border-top-color: #6757df;
+}
+
+.page-content .feedback-answer-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 9px;
+  color: #171c39;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.page-content .feedback-answer-card-correct h2 svg {
+  color: #258b59;
+}
+
+.page-content .feedback-answer-card-review h2 svg {
+  color: #6757df;
+}
+
+.page-content .feedback-answer-intro,
+.page-content .feedback-answer-empty,
+.page-content .feedback-answer-list p {
+  color: #4a5066;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.page-content .feedback-answer-list article {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #e6e8f0;
+  background: #fff;
+}
+
+.page-content .feedback-answer-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+}
+
+.page-content .feedback-answer-list article > strong {
+  color: #171c39;
+  font-size: 13px;
+}
+
+.page-content .feedback-answer-list article > p {
+  margin: 8px 0;
+}
+
+.page-content .feedback-original-answer summary {
+  color: #5142bd;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.page-content .feedback-original-answer p {
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.page-content .feedback-reference-answer {
+  margin-top: 12px;
+  padding: 14px;
+  background: #f5f3ff;
+  border-left: 3px solid #6757df;
+}
+
+.page-content .feedback-reference-answer strong {
+  color: #3326a2;
+  font-size: 12px;
+}
+
+.page-content .feedback-reference-answer p {
+  margin: 6px 0 0;
+}
+
+.page-content .feedback-answer-explanation {
+  margin-top: 10px !important;
+}
+
+@media (max-width: 950px) {
+  .page-content .feedback-overview {
+    grid-template-columns: 1fr;
+  }
+
+  .page-content .feedback-score-panel {
+    align-items: center;
+    text-align: center;
+  }
+
+  .page-content .feedback-score-panel p {
+    margin: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .page-content .feedback-summary-sections {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
 }

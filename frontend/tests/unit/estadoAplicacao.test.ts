@@ -5,6 +5,7 @@ import {
   type TreinoPersistido,
 } from "../../src/servicos/historico";
 import {
+  avancarPerguntaExpirada,
   cancelarTreinoRemoto,
   concluirTreinoRemoto,
   consultarTreinoEmAndamento,
@@ -21,6 +22,7 @@ vi.mock("../../src/servicos/perfilAluno", () => ({
   listarVagas: vi.fn(),
 }));
 vi.mock("../../src/servicos/treinos", () => ({
+  avancarPerguntaExpirada: vi.fn(),
   cancelarTreinoRemoto: vi.fn(),
   concluirTreinoRemoto: vi.fn(),
   consultarTreinoEmAndamento: vi.fn(),
@@ -40,6 +42,8 @@ function sessao(respostas: Array<string | null> = [null]): SessaoTreino {
       numero: indice + 1,
       texto: `Pergunta ${indice + 1}`,
       resposta,
+      criadoEm: "2099-01-01T00:00:00Z",
+      expiradaEm: null,
     })),
     totalPerguntas: 3,
   };
@@ -49,6 +53,7 @@ describe("sessão de treino", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.mocked(iniciarTreinoRemoto).mockReset();
+    vi.mocked(avancarPerguntaExpirada).mockReset();
     vi.mocked(enviarRespostaTreino).mockReset();
     vi.mocked(concluirTreinoRemoto).mockReset();
     vi.mocked(cancelarTreinoRemoto).mockReset();
@@ -103,6 +108,21 @@ describe("sessão de treino", () => {
     expect(estado.respostas).toEqual(["Resposta 1"]);
     expect(estado.perguntaAtual).toBe(1);
     expect(estado.perguntasDoTreino).toEqual(["Pergunta 1", "Pergunta 2"]);
+  });
+
+  it("conta a pergunta expirada como concluída sem inventar uma resposta", async () => {
+    const primeira = sessao([null, null]);
+    primeira.perguntas[0].expiradaEm = "2026-11-28T12:03:00Z";
+    vi.mocked(iniciarTreinoRemoto).mockResolvedValue(primeira);
+    const estado = useEstadoAplicacao();
+
+    await estado.iniciarTreino(undefined, ["Vue.js"]);
+
+    expect(estado.respostas).toEqual([""]);
+    expect(estado.perguntaAtual).toBe(1);
+    vi.mocked(avancarPerguntaExpirada).mockResolvedValue(primeira);
+    await estado.avancarPergunta();
+    expect(avancarPerguntaExpirada).toHaveBeenCalledWith("treino-1");
   });
 
   it("carrega o histórico sem exigir dados de treino de um plano ativo", async () => {

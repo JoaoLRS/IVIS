@@ -383,16 +383,13 @@ export function iniciarEntrevistaComIa() {
 }
 
 export function conferirPerguntaDaIa(numero) {
-  if (numero > 1) {
-    cy.wait("@respostaTreinoReal", { responseTimeout: 140000 }).then(({ response }) => {
-      expect(response?.statusCode, "status da resposta do treino no backend").to.eq(200);
-      expect(response?.body?.perguntas?.length, "quantidade de perguntas retornadas pelo backend")
-        .to.be.at.least(numero);
-    });
-  }
   cy.contains(seletores.treino.progressoPergunta, textos.treino.pergunta(numero), {
     timeout: 120000,
   }).should("be.visible");
+  cy.get(seletores.treino.cronometro)
+    .should("be.visible")
+    .invoke("text")
+    .should("match", /0[0-3]:[0-5]\d/);
   cy.get(seletores.treino.mensagem).last().find("p").should(($pergunta) => {
     expect($pergunta.text().trim()).not.to.be.empty;
   });
@@ -417,9 +414,14 @@ export function responderPerguntaDaIa() {
   });
 }
 
-export function enviarRespostaDoTreino() {
+export function enviarRespostaDoTreino(quantidadePerguntasEsperada) {
   cy.intercept("POST", "**/api/v1/treinos/*/respostas").as("respostaTreinoReal");
   cy.contains("button", textos.treino.enviarResposta).click();
+  cy.wait("@respostaTreinoReal", { responseTimeout: 140000 }).then(({ response }) => {
+    expect(response?.statusCode, "status da resposta do treino no backend").to.eq(200);
+    expect(response?.body?.perguntas?.length, "quantidade de perguntas retornadas pelo backend")
+      .to.be.at.least(quantidadePerguntasEsperada);
+  });
 }
 
 export function conferirTreinoProntoParaFinalizar() {
@@ -431,12 +433,12 @@ export function conferirTreinoProntoParaFinalizar() {
 export function finalizarTreino() {
   cy.intercept("POST", "**/api/v1/treinos/*/concluir").as("concluirTreinoReal");
   cy.contains(seletores.treino.finalizar, textos.treino.finalizar).click();
+  cy.wait("@concluirTreinoReal", { responseTimeout: 120000 }).then(({ response }) => {
+    expect(response?.statusCode, "status da conclusão do treino no backend").to.eq(200);
+  });
 }
 
 export function conferirFeedbackDoTreino(vaga = vagaDoCaminho) {
-  cy.wait("@concluirTreinoReal", { timeout: 120000 }).then(({ response }) => {
-    expect(response?.statusCode, "status da conclusão do treino no backend").to.eq(200);
-  });
   cy.location("pathname", { timeout: 30000 }).should("eq", rotas.feedback);
   cy.contains("h1", textos.feedback.titulo).should("be.visible");
   cy.contains(
@@ -444,6 +446,10 @@ export function conferirFeedbackDoTreino(vaga = vagaDoCaminho) {
     textos.historico.contextoResumo(vaga.titulo, vaga.empresa),
   ).should("be.visible");
   cy.get(seletores.treino.nota).invoke("text").should("match", /^\d{1,3}$/);
+  cy.contains(".feedback-summary-group", "Pontos fortes").should("be.visible");
+  cy.contains(".feedback-summary-group", "Próximos passos").should("be.visible");
+  cy.contains(".feedback-answer-card", "Respostas corretas").should("be.visible");
+  cy.contains(".feedback-answer-card", "Respostas a revisar").should("be.visible");
 }
 
 export function abrirHistoricoPeloFeedback() {
