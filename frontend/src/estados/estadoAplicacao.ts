@@ -19,7 +19,6 @@ import {
 } from "../servicos/treinos";
 
 export const useEstadoAplicacao = defineStore("aplicacao", () => {
-  const totalPerguntas = 3;
   const nomeAluno = ref("Nome do aluno");
   const emailAluno = ref("aluno@exemplo.com");
   const vagas = ref<VagaInteressePerfil[]>([]);
@@ -157,6 +156,7 @@ export const useEstadoAplicacao = defineStore("aplicacao", () => {
   async function iniciarTreino(
     vaga?: VagaInteressePerfil,
     habilidadesSelecionadas?: string[],
+    totalPerguntas: 5 | 10 | 20 = 5,
   ) {
     const sessao = await iniciarTreinoRemoto({
       tipoContexto: vaga ? "VAGA" : "HABILIDADES",
@@ -165,6 +165,7 @@ export const useEstadoAplicacao = defineStore("aplicacao", () => {
         ? []
         : (habilidadesSelecionadas ??
           habilidades.value.map((item) => item.nome)),
+      totalPerguntas,
     });
     respostaPendente.value = null;
     aplicarSessaoTreino(sessao);
@@ -207,7 +208,7 @@ export const useEstadoAplicacao = defineStore("aplicacao", () => {
     encerrarTreino();
   }
   async function concluirTreino() {
-    if (!sessaoTreino.value || respostas.value.length !== totalPerguntas) {
+    if (!sessaoTreino.value || respostas.value.length !== sessaoTreino.value.totalPerguntas) {
       throw new Error(
         "Responda a todas as perguntas antes de finalizar o treino.",
       );

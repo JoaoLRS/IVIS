@@ -105,7 +105,4 @@ const mediaNotas = computed(() => {
       >
     </div>
   </section>
-  <div class="d-flex align-items-center gap-2 text-secondary small mt-3">
-    <Clock3 :size="14" /> Seu histórico é persistido e isolado por conta.
-  </div>
 </template>

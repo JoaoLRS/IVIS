@@ -45,7 +45,7 @@ function sessao(respostas: Array<string | null> = [null]): SessaoTreino {
       criadoEm: "2099-01-01T00:00:00Z",
       expiradaEm: null,
     })),
-    totalPerguntas: 3,
+    totalPerguntas: 5,
   };
 }
 
@@ -88,6 +88,7 @@ describe("sessão de treino", () => {
       tipoContexto: "VAGA",
       vagaId: "vaga-1",
       habilidades: [],
+      totalPerguntas: 5,
     });
     expect(estado.perguntasDoTreino).toEqual(["Pergunta 1"]);
     expect(estado.sessaoTreino?.perguntas[0].id).toBe("pergunta-1");
@@ -176,7 +177,7 @@ describe("sessão de treino", () => {
   it("conclui pelo ID sem reenviar perguntas ou respostas", async () => {
     const estado = useEstadoAplicacao();
     vi.mocked(iniciarTreinoRemoto).mockResolvedValue(
-      sessao(["Resposta 1", "Resposta 2", "Resposta 3"]),
+      sessao(["Resposta 1", "Resposta 2", "Resposta 3", "Resposta 4", "Resposta 5"]),
     );
     const salvo: TreinoPersistido = {
       id: "treino-1",
@@ -233,7 +234,7 @@ describe("sessão de treino", () => {
     expect(estado.historico).toEqual([]);
   });
 
-  it("impede resposta sem sessão e conclusão antes das três respostas", async () => {
+  it("impede resposta sem sessão e conclusão antes das cinco respostas", async () => {
     const estado = useEstadoAplicacao();
     await expect(estado.responder("Resposta")).rejects.toThrow(
       "Não há uma resposta pendente",
@@ -247,7 +248,7 @@ describe("sessão de treino", () => {
 
   it("mantém o treino ativo quando a avaliação da IA falha", async () => {
     vi.mocked(iniciarTreinoRemoto).mockResolvedValue(
-      sessao(["R1", "R2", "R3"]),
+      sessao(["R1", "R2", "R3", "R4", "R5"]),
     );
     vi.mocked(concluirTreinoRemoto).mockRejectedValue(
       new Error("IA indisponível"),

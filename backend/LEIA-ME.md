@@ -85,7 +85,7 @@ Para executar os testes como imagem nativa, use `./gradlew nativeTest`; essa tar
 | `IVIS_IA_URL` | `http://localhost:8000` | URL base interna da API de IA; no Compose, usa `http://ivis-api-ia:8000`. |
 | `IVIS_IA_CHAVE_SERVICO` | *(obrigatória, mínimo 32 caracteres)* | Chave serviço a serviço enviada ao serviço de IA. Nunca vai para o frontend. |
 | `IVIS_IA_TIMEOUT_PERGUNTA` | `105s` | Timeout para geração de perguntas (90s da NVIDIA mais margem de rede). |
-| `IVIS_IA_TIMEOUT_AVALIACAO` | `110s` | Timeout para avaliação (90s da NVIDIA mais margem de rede). |
+| `IVIS_IA_TIMEOUT_AVALIACAO` | `600s` | Timeout para avaliar entrevistas de até 20 perguntas. |
 | `SPRING_PROFILES_ACTIVE` | `dev` no Compose; *(vazio)* fora dele | Selecione um perfil: `dev` habilita Swagger/OpenAPI; `homologacao` e `prod` mantêm a documentação desativada e emitem logs JSON (ECS). Sem perfil ativo, valem apenas as configurações comuns de `application.yml`. |
 | `IVIS_LIMPEZA_CHAVE` | *(vazio)* | Chave aleatória de pelo menos 32 caracteres para a API de limpeza, disponível apenas em `dev` ou `homologacao`, sem `prod`. |
 

@@ -61,6 +61,7 @@ import {
   selecionarNivelDaHabilidade,
   selecionarNivelDaVaga,
   selecionarModoTreinoPorVaga,
+  selecionarQuantidadeDePerguntas,
   selecionarOfertaIndividual,
   selecionarVagaDoTreino,
   vagaDoCaminho,
@@ -144,6 +145,7 @@ describe(
       selecionarModoTreinoPorVaga();
       selecionarVagaDoTreino(vagaDoCaminho);
       conferirContextoDaVagaNoTreino(vagaDoCaminho);
+      selecionarQuantidadeDePerguntas(5);
       iniciarEntrevistaComIa();
       conferirPerguntaDaIa(1);
     });
@@ -160,9 +162,21 @@ describe(
       conferirPerguntaDaIa(3);
     });
 
-    it("responde à terceira pergunta e conclui a entrevista", () => {
+    it("responde à terceira pergunta e recebe a quarta", () => {
       responderPerguntaDaIa();
-      enviarRespostaDoTreino(3);
+      enviarRespostaDoTreino(4);
+      conferirPerguntaDaIa(4);
+    });
+
+    it("responde à quarta pergunta e recebe a quinta", () => {
+      responderPerguntaDaIa();
+      enviarRespostaDoTreino(5);
+      conferirPerguntaDaIa(5);
+    });
+
+    it("responde à quinta pergunta e conclui a entrevista", () => {
+      responderPerguntaDaIa();
+      enviarRespostaDoTreino(5);
       conferirTreinoProntoParaFinalizar();
       finalizarTreino();
     });

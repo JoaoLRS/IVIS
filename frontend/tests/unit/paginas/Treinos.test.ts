@@ -33,7 +33,7 @@ vi.mock("../../../src/servicos/perfilAluno", () => ({
 function sessao(resposta: string | null = null): SessaoTreino {
   return {
     id: "treino-1", tipoContexto: "HABILIDADES", contexto: "Habilidades: Vue.js",
-    vagaId: null, habilidades: ["Vue.js"], totalPerguntas: 3,
+    vagaId: null, habilidades: ["Vue.js"], totalPerguntas: 5,
     perguntas: [{ id: "pergunta-1", numero: 1, texto: "Explique reatividade em Vue", resposta,
       criadoEm: "2099-01-01T00:00:00Z", expiradaEm: null }],
   };
@@ -68,10 +68,10 @@ describe("página Treinos", () => {
     await flushPromises();
 
     expect(iniciarTreinoRemoto).toHaveBeenCalledWith({
-      tipoContexto: "HABILIDADES", vagaId: null, habilidades: ["Vue.js"],
+      tipoContexto: "HABILIDADES", vagaId: null, habilidades: ["Vue.js"], totalPerguntas: 5,
     });
     expect(pagina.text()).toContain("Explique reatividade em Vue");
-    expect(pagina.text()).toContain("PERGUNTA 1 DE 3");
+    expect(pagina.text()).toContain("PERGUNTA 1 DE 5");
     expect(pagina.text()).not.toContain("Simulação");
     expect(pagina.get(".interview-cancel").classes()).toContain("btn-outline-danger");
     expect(pagina.get(".interview-status i").attributes("aria-hidden")).toBe("true");
@@ -96,7 +96,7 @@ describe("página Treinos", () => {
 
     expect(avancarPerguntaExpirada).toHaveBeenCalledWith("treino-1");
     expect(pagina.text()).toContain("Pergunta não respondida no prazo");
-    expect(pagina.text()).toContain("PERGUNTA 2 DE 3");
+    expect(pagina.text()).toContain("PERGUNTA 2 DE 5");
     expect(pagina.get(".interview-timer").text()).toMatch(/\d{2}:\d{2}/);
     pagina.unmount();
   });
@@ -128,7 +128,9 @@ describe("página Treinos", () => {
     const completa = sessao("Resposta 1");
     completa.perguntas.push(
       { id: "p2", numero: 2, texto: "P2", resposta: "Resposta 2", criadoEm: "2020-01-01T00:00:00Z", expiradaEm: null },
-      { id: "p3", numero: 3, texto: "P3", resposta: null, criadoEm: "2020-01-01T00:00:00Z", expiradaEm: "2020-01-01T00:03:00Z" },
+      { id: "p3", numero: 3, texto: "P3", resposta: "Resposta 3", criadoEm: "2020-01-01T00:00:00Z", expiradaEm: null },
+      { id: "p4", numero: 4, texto: "P4", resposta: "Resposta 4", criadoEm: "2020-01-01T00:00:00Z", expiradaEm: null },
+      { id: "p5", numero: 5, texto: "P5", resposta: null, criadoEm: "2020-01-01T00:00:00Z", expiradaEm: "2020-01-01T00:03:00Z" },
     );
     vi.mocked(iniciarTreinoRemoto).mockResolvedValue(completa);
     vi.mocked(concluirTreinoRemoto).mockResolvedValue({
@@ -152,6 +154,8 @@ describe("página Treinos", () => {
     completa.perguntas.push(
       { id: "p2", numero: 2, texto: "P2", resposta: null, criadoEm: "2020-01-01T00:00:00Z", expiradaEm: "2020-01-01T00:03:00Z" },
       { id: "p3", numero: 3, texto: "P3", resposta: null, criadoEm: "2020-01-01T00:00:00Z", expiradaEm: "2020-01-01T00:03:00Z" },
+      { id: "p4", numero: 4, texto: "P4", resposta: null, criadoEm: "2020-01-01T00:00:00Z", expiradaEm: "2020-01-01T00:03:00Z" },
+      { id: "p5", numero: 5, texto: "P5", resposta: null, criadoEm: "2020-01-01T00:00:00Z", expiradaEm: "2020-01-01T00:03:00Z" },
     );
     vi.mocked(iniciarTreinoRemoto).mockResolvedValue(completa);
     vi.mocked(concluirTreinoRemoto).mockRejectedValue({
@@ -239,20 +243,22 @@ describe("página Treinos", () => {
   it("mostra avaliação no carregamento central até concluir o treino", async () => {
     const estado = useEstadoAplicacao();
     estado.treinoAtivo = true;
-    estado.perguntaAtual = 3;
-    estado.respostas = ["R1", "R2", "R3"];
-    estado.perguntasDoTreino = ["P1", "P2", "P3"];
+    estado.perguntaAtual = 5;
+    estado.respostas = ["R1", "R2", "R3", "R4", "R5"];
+    estado.perguntasDoTreino = ["P1", "P2", "P3", "P4", "P5"];
     estado.sessaoTreino = {
       id: "treino-1",
       tipoContexto: "HABILIDADES",
       contexto: "Habilidades: Vue.js",
       vagaId: null,
       habilidades: ["Vue.js"],
-      totalPerguntas: 3,
+      totalPerguntas: 5,
       perguntas: [
         { id: "p1", numero: 1, texto: "P1", resposta: "R1", criadoEm: "2099-01-01T00:00:00Z", expiradaEm: null },
         { id: "p2", numero: 2, texto: "P2", resposta: "R2", criadoEm: "2099-01-01T00:00:00Z", expiradaEm: null },
         { id: "p3", numero: 3, texto: "P3", resposta: "R3", criadoEm: "2099-01-01T00:00:00Z", expiradaEm: null },
+        { id: "p4", numero: 4, texto: "P4", resposta: "R4", criadoEm: "2099-01-01T00:00:00Z", expiradaEm: null },
+        { id: "p5", numero: 5, texto: "P5", resposta: "R5", criadoEm: "2099-01-01T00:00:00Z", expiradaEm: null },
       ],
     };
     let concluir!: (

@@ -73,7 +73,7 @@ def test_rota_pergunta_usa_provedor_injetado(monkeypatch) -> None:
         "vaga": None,
         "interacoes": [],
         "numero_pergunta": 1,
-        "total_perguntas": 3,
+        "total_perguntas": 5,
     }
     resposta_provedor = {
         "pergunta": {"texto": "Pergunta do provedor"},
@@ -103,6 +103,40 @@ def test_rota_pergunta_usa_provedor_injetado(monkeypatch) -> None:
 
     assert resposta.status_code == 200
     assert resposta.json() == resposta_provedor
+
+
+def test_rota_rejeita_pergunta_ja_apresentada(monkeypatch) -> None:
+    class ProvedorFalso:
+        async def gerar_pergunta(self, recebido):
+            return {
+                "pergunta": {"texto": recebido.interacoes[0].pergunta},
+                "versao_modelo": "fake-1",
+                "versao_prompt": "fake-prompt-1",
+            }
+
+        async def gerar_avaliacao(self, recebido):
+            raise AssertionError("Não deveria gerar avaliação neste teste.")
+
+    monkeypatch.setattr(rotas, "obter_servico_ativo", lambda: ServicoIA(ProvedorFalso()))
+    resposta = cliente.post(
+        "/v1/perguntas/gerar",
+        headers={"X-Chave-Servico": CHAVE_TESTE},
+        json={
+            "id_correlacao": "correlacao-repetida",
+            "tipo_contexto": "HABILIDADES",
+            "habilidades": [{"nome": "Java", "nivel": 2}],
+            "interacoes": [{
+                "numero": 1,
+                "pergunta": "Como implementar equals() e hashCode() em Java?",
+                "resposta": "Comparo os campos relevantes.",
+            }],
+            "numero_pergunta": 2,
+            "total_perguntas": 5,
+        },
+    )
+
+    assert resposta.status_code == 502
+    assert resposta.json()["codigo"] == "pergunta_repetida"
 
 
 def test_rota_avaliacao_usa_provedor_injetado(monkeypatch) -> None:
@@ -247,7 +281,7 @@ def test_rota_pergunta_rejeita_texto_vazio_do_provedor(monkeypatch) -> None:
             "habilidades": [{"nome": "Python", "nivel": 4}],
             "interacoes": [],
             "numero_pergunta": 1,
-            "total_perguntas": 3,
+            "total_perguntas": 5,
         },
     )
 
@@ -268,8 +302,8 @@ def test_rota_rejeita_numero_de_pergunta_maior_que_total_sem_chamar_provedor(mon
             "tipo_contexto": "HABILIDADES",
             "habilidades": [{"nome": "Python", "nivel": 4}],
             "interacoes": [],
-            "numero_pergunta": 4,
-            "total_perguntas": 3,
+            "numero_pergunta": 6,
+            "total_perguntas": 5,
         },
     )
 
@@ -288,7 +322,7 @@ def test_operacao_indisponivel_sem_chave_nvidia() -> None:
             "vaga": None,
             "interacoes": [],
             "numero_pergunta": 1,
-            "total_perguntas": 3,
+            "total_perguntas": 5,
         },
     )
 

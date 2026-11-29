@@ -23,7 +23,7 @@ Este caso de uso encadeia operações dos CDU-01, CDU-02, CDU-03, CDU-06, CDU-07
 7. O aluno cadastra uma habilidade com nome, categoria e nível (CDU-03).
 8. O aluno cadastra uma vaga de interesse com título, empresa, nível e requisitos (CDU-06).
 9. O aluno abre Treinamentos, escolhe o modo por vaga e seleciona a vaga cadastrada. O sistema apresenta a vaga como contexto do treino (CDU-07).
-10. O aluno inicia a entrevista com IA, responde às três perguntas e finaliza o treino. O sistema apresenta o feedback com a vaga e uma nota (CDU-07).
+10. O aluno escolhe 5 perguntas, inicia a entrevista com IA, responde a elas e finaliza o treino. O sistema apresenta o feedback com a vaga e uma nota (CDU-07).
 11. O aluno abre o histórico, encontra o treino concluído com contexto e nota e reabre seu feedback (CDU-08).
 
 ## Interrupções e exceções
@@ -53,7 +53,7 @@ flowchart LR
     plano --> conta["Atualizar telefone e endereço"]
     conta --> habilidade["Cadastrar habilidade"]
     habilidade --> vaga["Cadastrar vaga"]
-    vaga --> treino["Responder a três perguntas da IA"]
+    vaga --> treino["Responder a cinco perguntas da IA"]
     treino --> feedback["Consultar feedback"]
     feedback --> historico["Reabrir feedback pelo histórico"]
 ```

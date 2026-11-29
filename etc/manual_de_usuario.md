@@ -257,8 +257,8 @@ Os níveis disponíveis vão de iniciante a especialista. As habilidades cadastr
 
 1. Abra **Meus treinos** ou selecione **Iniciar treinamento** no menu.
 2. Escolha o contexto: habilidades do perfil ou uma vaga cadastrada. Selecione ao menos uma habilidade ou uma vaga.
-3. Pressione **Iniciar entrevista** e responda às perguntas, enviando cada resposta antes de avançar.
-4. O treino contém três perguntas. Depois de responder às três, selecione **Finalizar treino** para solicitar a avaliação.
+3. Escolha **5**, **10** ou **20 perguntas**. Cada pergunta permite até **3 minutos** para responder.
+4. Pressione **Iniciar entrevista** e envie cada resposta antes de avançar. Depois da última pergunta, selecione **Finalizar e ver feedback** para solicitar a avaliação.
 5. Consulte o feedback apresentado e acesse **Histórico** para abrir resultados de treinos concluídos.
 
 Se a página for recarregada durante uma entrevista, o IVIS permite retomar o treino em andamento. Se houver uma falha temporária na geração de uma pergunta ou avaliação, a tela informa o problema; tente novamente. **Cancelar treino** encerra a sessão sem incluí-la entre os treinos concluídos.

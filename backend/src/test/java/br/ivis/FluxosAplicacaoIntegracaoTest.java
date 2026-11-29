@@ -693,7 +693,7 @@ class FluxosAplicacaoIntegracaoTest {
         String token = autenticar(email, csrf);
         assertEquals(403, obterAutenticado("/v1/treinos", token).statusCode());
         assertEquals(403, postarAutenticado("/v1/treinos", """
-                {"tipoContexto":"HABILIDADES","habilidades":["Java"]}
+                {"tipoContexto":"HABILIDADES","habilidades":["Java"],"totalPerguntas":5}
                 """, csrf, token).statusCode());
     }
 
@@ -705,7 +705,7 @@ class FluxosAplicacaoIntegracaoTest {
         String token = autenticar(email, csrf);
 
         var resposta = postarAutenticado("/v1/treinos",
-                "{\"tipoContexto\":\"HABILIDADES\",\"habilidades\":[\"Java\"]}", csrf, token);
+                "{\"tipoContexto\":\"HABILIDADES\",\"habilidades\":[\"Java\"],\"totalPerguntas\":5}", csrf, token);
 
         assertEquals(403, resposta.statusCode(), resposta.body());
         try (var conexao = fonteDeDados.getConnection();
@@ -747,7 +747,7 @@ class FluxosAplicacaoIntegracaoTest {
         });
 
         var inicio = postarAutenticado("/v1/treinos",
-                "{\"tipoContexto\":\"HABILIDADES\",\"habilidades\":[\"Java\"]}", csrf, token);
+                "{\"tipoContexto\":\"HABILIDADES\",\"habilidades\":[\"Java\"],\"totalPerguntas\":5}", csrf, token);
         assertEquals(201, inicio.statusCode(), inicio.body());
         var sessao = json().readTree(inicio.body());
         String treinoId = sessao.get("id").asString();
@@ -767,6 +767,36 @@ class FluxosAplicacaoIntegracaoTest {
         assertEquals("Resposta preservada", atualizada.get("perguntas").get(0).get("resposta").asString());
         assertEquals(2, atualizada.get("perguntas").size());
         assertEquals(200, postarAutenticado(caminho, corpo, csrf, token).statusCode());
+    }
+
+    @Test
+    void treinoDeVintePerguntasRegistraPerguntasAposADecima() throws Exception {
+        var csrf = obterProtecaoCsrf();
+        String email = "vinte-perguntas-" + UUID.randomUUID() + "@exemplo.test";
+        cadastrarAluno(email, csrf);
+        concederPlanoIndividual(email);
+        String token = autenticar(email, csrf);
+        String treinoId = iniciarTreinoCruzado(csrf, token, 20);
+        var sessao = json().readTree(obterAutenticado("/v1/treinos/em-andamento", token).body());
+        assertEquals(20, sessao.get("totalPerguntas").asInt());
+
+        for (int numero = 1; numero <= 20; numero++) {
+            String perguntaId = sessao.get("perguntas").get(numero - 1).get("id").asString();
+            var resposta = postarAutenticado("/v1/treinos/" + treinoId + "/respostas", """
+                    {"perguntaId":"%s","resposta":"Resposta %d"}
+                    """.formatted(perguntaId, numero), csrf, token);
+            assertEquals(200, resposta.statusCode(), resposta.body());
+            sessao = json().readTree(resposta.body());
+            assertEquals(Math.min(numero + 1, 20), sessao.get("perguntas").size());
+            if (numero == 10) {
+                var repeticao = postarAutenticado("/v1/treinos/" + treinoId + "/respostas", """
+                        {"perguntaId":"%s","resposta":"Resposta %d"}
+                        """.formatted(perguntaId, numero), csrf, token);
+                assertEquals(200, repeticao.statusCode(), repeticao.body());
+                assertEquals(11, json().readTree(repeticao.body()).get("perguntas").size());
+            }
+        }
+        assertEquals(20, sessao.get("perguntas").get(19).get("numero").asInt());
     }
 
     @Test
@@ -799,7 +829,7 @@ class FluxosAplicacaoIntegracaoTest {
         assertEquals(409, postarAutenticado("/v1/treinos/" + treinoId + "/avancar",
                 "{}", csrf, token).statusCode());
 
-        for (int numero = 2; numero <= 3; numero++) {
+        for (int numero = 2; numero <= 5; numero++) {
             String id = sessao.get("perguntas").get(numero - 1).get("id").asString();
             var resposta = postarAutenticado("/v1/treinos/" + treinoId + "/respostas", """
                     {"perguntaId":"%s","resposta":"Resposta %d"}
@@ -841,7 +871,7 @@ class FluxosAplicacaoIntegracaoTest {
         when(clienteIa.gerarAvaliacao(any())).thenReturn(avaliacaoDeTeste());
 
         var inicio = postarAutenticado("/v1/treinos",
-                "{\"tipoContexto\":\"HABILIDADES\",\"habilidades\":[\"Java\"]}", csrf, token);
+                "{\"tipoContexto\":\"HABILIDADES\",\"habilidades\":[\"Java\"],\"totalPerguntas\":5}", csrf, token);
         assertEquals(201, inicio.statusCode(), inicio.body());
         var sessao = json().readTree(inicio.body());
         String treinoId = sessao.get("id").asString();
@@ -849,7 +879,7 @@ class FluxosAplicacaoIntegracaoTest {
         assertEquals(treinoId, json().readTree(obterAutenticado(
                 "/v1/treinos/em-andamento", token).body()).get("id").asString());
 
-        for (int numero = 1; numero <= 3; numero++) {
+        for (int numero = 1; numero <= 5; numero++) {
             String perguntaId = sessao.get("perguntas").get(numero - 1).get("id").asString();
             String corpo = "{\"perguntaId\":\"%s\",\"resposta\":\"Resposta %d\"}"
                     .formatted(perguntaId, numero);
@@ -874,8 +904,8 @@ class FluxosAplicacaoIntegracaoTest {
             comando.setObject(1, UUID.fromString(treinoId));
             try (var linhas = comando.executeQuery()) {
                 assertTrue(linhas.next());
-                assertEquals(3, linhas.getInt(1));
-                assertEquals(3, linhas.getInt(2));
+                assertEquals(5, linhas.getInt(1));
+                assertEquals(5, linhas.getInt(2));
             }
         }
         var vagaCriada = postarAutenticado("/v1/vagas", """
@@ -884,7 +914,7 @@ class FluxosAplicacaoIntegracaoTest {
         assertEquals(201, vagaCriada.statusCode(), vagaCriada.body());
         String vagaId = json().readTree(vagaCriada.body()).get("id").asString();
         var treinoVaga = postarAutenticado("/v1/treinos", """
-                {"tipoContexto":"VAGA","vagaId":"%s","habilidades":[]}
+                {"tipoContexto":"VAGA","vagaId":"%s","habilidades":[],"totalPerguntas":5}
                 """.formatted(vagaId), csrf, token);
         assertEquals(201, treinoVaga.statusCode(), treinoVaga.body());
         assertEquals(vagaId, json().readTree(treinoVaga.body()).get("vagaId").asString());
@@ -898,7 +928,9 @@ class FluxosAplicacaoIntegracaoTest {
                 List.of(
                         avaliacaoPergunta(1, 4),
                         avaliacaoPergunta(2, 5),
-                        avaliacaoPergunta(3, 5)),
+                        avaliacaoPergunta(3, 5),
+                        avaliacaoPergunta(4, 5),
+                        avaliacaoPergunta(5, 5)),
                 true,
                 NivelConfianca.ALTA,
                 "Sem limitacoes.",
@@ -931,7 +963,7 @@ class FluxosAplicacaoIntegracaoTest {
         String token = autenticar(email, csrf);
         String treinoId = iniciarTreinoCruzado(csrf, token);
         var sessao = json().readTree(obterAutenticado("/v1/treinos/em-andamento", token).body());
-        for (int numero = 1; numero <= 3; numero++) {
+        for (int numero = 1; numero <= 5; numero++) {
             String perguntaId = sessao.get("perguntas").get(numero - 1).get("id").asString();
             var resposta = postarAutenticado("/v1/treinos/" + treinoId + "/respostas", """
                     {"perguntaId":"%s","resposta":"Resposta %d"}
@@ -946,7 +978,8 @@ class FluxosAplicacaoIntegracaoTest {
                         82,
                         List.of("Exemplo concreto"),
                         List.of("Detalhar resultados"),
-                        List.of(avaliacaoPergunta(1, 4), avaliacaoPergunta(2, 5)),
+                        List.of(avaliacaoPergunta(1, 4), avaliacaoPergunta(2, 5),
+                                avaliacaoPergunta(3, 5), avaliacaoPergunta(4, 5), avaliacaoPergunta(5, 5)),
                         true,
                         NivelConfianca.ALTA,
                         "Sem limitacoes.",
@@ -961,7 +994,7 @@ class FluxosAplicacaoIntegracaoTest {
         assertEquals(200, retomada.statusCode(), retomada.body());
         assertEquals(sessao, json().readTree(retomada.body()));
         assertEquals(0, json().readTree(obterAutenticado("/v1/treinos", token).body()).size());
-        verificarPersistenciaTreino(treinoId, "EM_ANDAMENTO", 3, 0);
+        verificarPersistenciaTreino(treinoId, "EM_ANDAMENTO", 5, 0);
 
         // Uma nova sessão HTTP deve retomar o treino persistido e permitir a retentativa.
         token = autenticar(email, csrf);
@@ -975,7 +1008,7 @@ class FluxosAplicacaoIntegracaoTest {
         var historico = json().readTree(obterAutenticado("/v1/treinos", token).body());
         assertEquals(1, historico.size());
         assertEquals(treinoId, historico.get(0).get("id").asString());
-        verificarPersistenciaTreino(treinoId, "CONCLUIDO", 3, 1);
+        verificarPersistenciaTreino(treinoId, "CONCLUIDO", 5, 1);
         org.mockito.Mockito.verify(clienteIa, org.mockito.Mockito.times(2)).gerarAvaliacao(any());
     }
 
@@ -1034,7 +1067,7 @@ class FluxosAplicacaoIntegracaoTest {
                 csrf, tokenInstituicao).statusCode());
         assertEquals(403, obterAutenticado("/v1/treinos/em-andamento", tokenAluno).statusCode());
         assertEquals(403, postarAutenticado("/v1/treinos", """
-                {"tipoContexto":"HABILIDADES","habilidades":["Java"]}
+                {"tipoContexto":"HABILIDADES","habilidades":["Java"],"totalPerguntas":5}
                 """, csrf, tokenAluno).statusCode());
         assertEquals(403, postarAutenticado("/v1/treinos/" + treinoId + "/respostas", """
                 {"perguntaId":"%s","resposta":"Tentativa após remoção"}
@@ -1070,6 +1103,10 @@ class FluxosAplicacaoIntegracaoTest {
     }
 
     private String iniciarTreinoCruzado(ProtecaoCsrf csrf, String token) throws Exception {
+        return iniciarTreinoCruzado(csrf, token, 5);
+    }
+
+    private String iniciarTreinoCruzado(ProtecaoCsrf csrf, String token, int totalPerguntas) throws Exception {
         assertEquals(201, postarAutenticado("/v1/habilidades",
                 "{\"nome\":\"Java\",\"nivel\":3}", csrf, token).statusCode());
         org.mockito.Mockito.doAnswer(invocacao -> {
@@ -1078,8 +1115,8 @@ class FluxosAplicacaoIntegracaoTest {
                     "modelo-teste", "perguntas-v2");
         }).when(clienteIa).gerarPergunta(any());
         var inicio = postarAutenticado("/v1/treinos", """
-                {"tipoContexto":"HABILIDADES","habilidades":["Java"]}
-                """, csrf, token);
+                {"tipoContexto":"HABILIDADES","habilidades":["Java"],"totalPerguntas":%d}
+                """.formatted(totalPerguntas), csrf, token);
         assertEquals(201, inicio.statusCode(), inicio.body());
         return json().readTree(inicio.body()).get("id").asString();
     }

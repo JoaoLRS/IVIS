@@ -28,7 +28,9 @@ const habilidadesSelecionadas = ref<string[]>([]);
 const respostaEmEdicao = ref(estado.respostaPendente ?? "");
 const mensagemErro = ref("");
 const processando = ref(false);
-const totalPerguntas = 3;
+const quantidadePerguntas = ref<5 | 10 | 20>(5);
+const opcoesQuantidade = [5, 10, 20] as const;
+const totalPerguntas = computed(() => estado.sessaoTreino?.totalPerguntas ?? quantidadePerguntas.value);
 const perguntas = computed(() => estado.perguntasDoTreino);
 const respostasExpandidas = ref<number[]>([]);
 const conclusaoAutomaticaTentada = ref<string | null>(null);
@@ -77,7 +79,7 @@ const cronometro = computed(() =>
 async function avancarSeExpirada(forcar = false) {
   if (!estado.treinoAtivo || processando.value || Date.now() < proximaTentativaAvanco) return;
   const ultima = estado.sessaoTreino?.perguntas.at(-1);
-  if (estado.respostas.length === totalPerguntas && ultima?.expiradaEm) {
+  if (estado.respostas.length === totalPerguntas.value && ultima?.expiradaEm) {
     const chave = `${estado.sessaoTreino?.id}:${ultima.id}`;
     if (conclusaoAutomaticaTentada.value !== chave) {
       conclusaoAutomaticaTentada.value = chave;
@@ -87,14 +89,14 @@ async function avancarSeExpirada(forcar = false) {
   }
   const precisaGerarProxima = !perguntaEmAndamento.value && !!ultima
     && (ultima.expiradaEm !== null || ultima.resposta !== null)
-    && ultima.numero < totalPerguntas;
+    && ultima.numero < totalPerguntas.value;
   if (!forcar && !precisaGerarProxima && (!perguntaEmAndamento.value || segundosRestantes.value > 0)) return;
   processando.value = true;
   try {
     await estado.avancarPergunta();
     respostaEmEdicao.value = "";
     mensagemErro.value = "";
-    if (estado.respostas.length === totalPerguntas
+    if (estado.respostas.length === totalPerguntas.value
       && estado.sessaoTreino?.perguntas.at(-1)?.expiradaEm) {
       conclusaoAutomaticaTentada.value = `${estado.sessaoTreino.id}:${estado.sessaoTreino.perguntas.at(-1)?.id}`;
       await encerrar();
@@ -176,7 +178,7 @@ async function iniciar() {
     const nomesHabilidades = estado.habilidades
       .filter((habilidade) => habilidadesSelecionadas.value.includes(habilidade.id))
       .map((habilidade) => habilidade.nome);
-    await estado.iniciarTreino(vaga, nomesHabilidades);
+    await estado.iniciarTreino(vaga, nomesHabilidades, quantidadePerguntas.value);
     if (rota.query.vaga) await roteador.replace({ path: "/treinos" });
   } catch (erro) {
     mensagemErro.value = mensagemDaFalha(erro, false);
@@ -186,7 +188,7 @@ async function iniciar() {
 }
 
 async function encerrar() {
-  if (estado.respostas.length !== totalPerguntas) return;
+  if (estado.respostas.length !== totalPerguntas.value) return;
   processando.value = true;
   mensagemErro.value = "";
   definirMensagemCarregamentoGlobal("Avaliando a sua entrevista");
@@ -376,6 +378,20 @@ async function cancelar() {
         </article>
       </div>
 
+      <fieldset class="training-question-count">
+        <legend>Quantidade de perguntas</legend>
+        <p>Escolha a duração do treino. Você terá até 3 minutos para responder a cada pergunta.</p>
+        <div class="training-question-options">
+          <label v-for="quantidade in opcoesQuantidade" :key="quantidade"
+            class="training-question-option"
+            :class="{ 'training-question-option-selected': quantidadePerguntas === quantidade }">
+            <input v-model="quantidadePerguntas" type="radio" name="quantidade-perguntas"
+              :value="quantidade" />
+            <span><strong>{{ quantidade }} perguntas</strong><small>Até {{ quantidade * 3 }} minutos</small></span>
+          </label>
+        </div>
+      </fieldset>
+
       <div class="training-setup-footer">
         <div class="training-context-summary">
           <span
@@ -447,7 +463,7 @@ async function cancelar() {
                 <div
                   class="progress-bar"
                   :style="{
-                    width: `${Math.min((estado.perguntaAtual / 3) * 100, 100)}%`,
+                    width: `${Math.min((estado.perguntaAtual / totalPerguntas) * 100, 100)}%`,
                   }"
                 />
               </div>
@@ -496,7 +512,7 @@ async function cancelar() {
                   <div>
                     <strong>IVIS <small>concluído</small></strong>
                     <p>
-                      As três perguntas foram concluídas. Finalize para registrar
+                      As {{ totalPerguntas }} perguntas foram concluídas. Finalize para registrar
                       a avaliação e consultar o feedback.
                     </p>
                   </div>

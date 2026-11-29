@@ -382,6 +382,12 @@ export function selecionarVagaParaTreino(vaga) {
     .should("be.visible");
 }
 
+let reinstalarTreinoComIA = () => {};
+
+export function reinstalarInterceptacoesTreinoComIA() {
+  reinstalarTreinoComIA();
+}
+
 export function prepararTreinoComIA(vaga = null, { falharUmaVez = false } = {}) {
   let perguntaFalhou = false;
   let avaliacaoFalhou = false;
@@ -401,7 +407,7 @@ export function prepararTreinoComIA(vaga = null, { falharUmaVez = false } = {}) 
     vagaId: vaga?.id ?? null,
     habilidades: vaga ? vaga.requisitos : ["React"],
     totalPerguntas: dadosCaminhoFeliz.totalPerguntas,
-    perguntas: Array.from({ length: Math.min(respostas.length + 1, 3) }, (_, i) => ({
+    perguntas: Array.from({ length: Math.min(respostas.length + 1, dadosCaminhoFeliz.totalPerguntas) }, (_, i) => ({
       id: `pergunta-${i + 1}`,
       numero: i + 1,
       texto: textos.treino.perguntaIa(i + 1),
@@ -410,10 +416,12 @@ export function prepararTreinoComIA(vaga = null, { falharUmaVez = false } = {}) 
       expiradaEm: null,
     })),
   });
+  reinstalarTreinoComIA = () => {
   cy.intercept(metodosHttp.get, endpoints.treinoEmAndamento, {
     statusCode: 204,
   });
   cy.intercept(metodosHttp.post, endpoints.iniciarTreino, (requisicao) => {
+    expect(requisicao.body.totalPerguntas).to.eq(dadosCaminhoFeliz.totalPerguntas);
     expect(requisicao.body.tipoContexto).to.eq(
       vaga ? valoresSistema.contexto.vaga : valoresSistema.contexto.habilidades,
     );
@@ -452,6 +460,8 @@ export function prepararTreinoComIA(vaga = null, { falharUmaVez = false } = {}) 
       },
     });
   }).as(aliases.avaliarTreinoIA);
+  };
+  reinstalarTreinoComIA();
 }
 
 export function iniciarEntrevistaComIA(vaga = null) {

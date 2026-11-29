@@ -894,6 +894,18 @@ export function abrirTreinoPorHabilidades() {
   cy.contains(elementos.botao, textos.treino.iniciarEntrevista).should("be.enabled");
 }
 
+export function selecionarCincoPerguntas() {
+  cy.get(seletores.treino.quantidadePerguntas(dadosCaminhoFeliz.totalPerguntas))
+    .check({ force: true })
+    .should("be.checked");
+}
+
+let reinstalarRetomada = () => {};
+
+export function reinstalarInterceptacoesRetomada() {
+  reinstalarRetomada();
+}
+
 export function prepararRetomadaDaEntrevista() {
   const respostas = [textos.treino.respostaDemonstracao(1)];
   const sessao = () => ({
@@ -913,6 +925,7 @@ export function prepararRetomadaDaEntrevista() {
     })),
   });
   prepararSessao({ habilidades: [habilidadeTesteCdu] });
+  reinstalarRetomada = () => {
   cy.intercept(metodosHttp.get, endpoints.treinoEmAndamento, (requisicao) => {
     requisicao.reply({ statusCode: codigosHttp.sucesso, body: sessao() });
   }).as(aliases.retomarTreino);
@@ -949,6 +962,8 @@ export function prepararRetomadaDaEntrevista() {
       },
     });
   }).as(aliases.avaliarTreinoIA);
+  };
+  reinstalarRetomada();
 }
 
 export function abrirEntrevistaEmAndamento() {
@@ -1018,10 +1033,10 @@ export function conferirAvaliacaoDaEntrevista() {
   cy.contains(elementos.botao, textos.treino.finalizar).should("be.enabled");
 }
 
-export function conferirTerceiraRespostaRegistrada() {
+export function conferirUltimaRespostaRegistrada() {
   cy.wait(aliases.aguardar(aliases.gerarPerguntaIA))
     .its("request.body.perguntaId")
-    .should("eq", "pergunta-3");
+    .should("eq", `pergunta-${dadosCaminhoFeliz.totalPerguntas}`);
 }
 
 export function finalizarEntrevista() {

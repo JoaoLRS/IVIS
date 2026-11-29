@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from app.config import configuracoes
+from app.perguntas import pergunta_repetida
 from app.provedor import ProvedorIA
 from app.provedor_nvidia import ProvedorNvidia
 from app.schemas import (
@@ -76,7 +77,17 @@ class ServicoIA:
     ) -> GerarPerguntaResposta:
         try:
             resultado = await self._provedor.gerar_pergunta(entrada)
-            return GerarPerguntaResposta.model_validate(resultado)
+            pergunta = GerarPerguntaResposta.model_validate(resultado)
+            if pergunta_repetida(
+                pergunta.pergunta.texto,
+                [interacao.pergunta for interacao in entrada.interacoes],
+            ):
+                log.warning("Pergunta repetida rejeitada: id_correlacao=%r", entrada.id_correlacao)
+                raise HTTPException(
+                    status_code=502,
+                    detail={"codigo": "pergunta_repetida", "mensagem": "O provedor repetiu uma pergunta anterior."},
+                )
+            return pergunta
         except ValidationError as erro:
             raise HTTPException(
                 status_code=502,
@@ -115,8 +126,14 @@ class ServicoIA:
             # Uma resposta por chamada evita que o provedor omita avaliações
             # quando recebe várias respostas longas no mesmo pedido.
             lotes = [[item] for item in respondidas]
+            limite_chamadas = asyncio.Semaphore(5)
+
+            async def avaliar_com_limite(lote):
+                async with limite_chamadas:
+                    return await self._avaliar_lote(entrada, lote)
+
             resultados_provedor = await asyncio.gather(*(
-                self._avaliar_lote(entrada, lote)
+                avaliar_com_limite(lote)
                 for lote in lotes
             ))
             for lote, avaliacao in zip(lotes, resultados_provedor):

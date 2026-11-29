@@ -97,7 +97,7 @@ class IaControllerIntegracaoTest {
                   "vaga": null,
                   "interacoes": [],
                   "numero_pergunta": 1,
-                  "total_perguntas": 3
+                  "total_perguntas": 5
                 }
                 """);
 

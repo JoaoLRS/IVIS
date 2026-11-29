@@ -172,6 +172,7 @@ export const seletores = {
     cronometro: '[role="timer"]',
     mensagem: ".chat-thread .chat-message",
     resposta: 'textarea[name="resposta"]',
+    quantidadePerguntas: (quantidade) => `input[name="quantidade-perguntas"][value="${quantidade}"]`,
     finalizar: ".chat-composer-finished button",
     contadorCaracteres: '.chat-composer [aria-live="polite"]',
     limiteResposta: 4000,
@@ -310,7 +311,7 @@ export const textos = {
     finalizar: "Finalizar e ver feedback",
     tituloFeedback: "Feedback da entrevista",
     historico: "Ver histórico",
-    pergunta: (numero) => `PERGUNTA ${numero} DE 3`,
+    pergunta: (numero) => `PERGUNTA ${numero} DE ${dadosCaminhoFeliz.totalPerguntas}`,
     perguntaIa: (numero) => `Pergunta da entrevista ${numero}`,
     respostaDemonstracao: (numero) => `Resposta de demonstração ${numero}`,
     caracteresRestantes: (quantidade) => `${quantidade} caracteres restantes`,
@@ -533,7 +534,7 @@ export const dadosCdu = {
 
 export const dadosCaminhoFeliz = {
   senhaRedefinida: "NovaSenhaSeguraE2E123!",
-  totalPerguntas: 3,
+  totalPerguntas: 5,
   analisesPorPergunta: [
     {
       numero: 1,
@@ -558,6 +559,22 @@ export const dadosCaminhoFeliz = {
       situacao: "INCORRETA",
       explicacao: "A resposta precisa cobrir o conceito solicitado.",
       respostaEsperada: "Explique o conceito pedido com um exemplo aplicável.",
+    },
+    {
+      numero: 4,
+      pergunta: textos.treino.perguntaIa(4),
+      resposta: textos.treino.respostaDemonstracao(4),
+      situacao: "CORRETA",
+      explicacao: "A resposta atende à pergunta.",
+      respostaEsperada: null,
+    },
+    {
+      numero: 5,
+      pergunta: textos.treino.perguntaIa(5),
+      resposta: textos.treino.respostaDemonstracao(5),
+      situacao: "PARCIAL",
+      explicacao: "Faltou um exemplo concreto.",
+      respostaEsperada: "Apresente um exemplo técnico e explique o raciocínio.",
     },
   ],
   habilidadeMockInicial: {
@@ -711,7 +728,7 @@ export const valoresCdu = {
   treinoCaminhoFeliz: "treino-caminho-feliz-cypress",
   tipoToken: "Bearer",
   expiraEmSegundos: 3600,
-  respostasEsperadasTreino: 3,
+  respostasEsperadasTreino: 5,
   requisitoVaga: "Vue, TypeScript",
   nivelHabilidade: "Avançado",
   alunoVinculado: {
@@ -741,7 +758,7 @@ export const valoresCdu = {
   objetoInstituicao: "objeto-instituicao-cdu",
   contratoInstitucionalCaminhoFeliz: "contrato-institucional-cypress",
   vinculoAlunoCaminhoFeliz: "vinculo-aluno-cypress",
-  quantidadePerguntasTreino: 3,
+  quantidadePerguntasTreino: 5,
 };
 
 export const textosCdu = {

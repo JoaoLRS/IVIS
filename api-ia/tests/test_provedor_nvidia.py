@@ -62,7 +62,7 @@ def test_provedor_nvidia_chama_modelo_e_retorna_contrato(monkeypatch) -> None:
             "vaga": None,
             "interacoes": [],
             "numero_pergunta": 1,
-            "total_perguntas": 3,
+            "total_perguntas": 5,
         }
     )
     resultado = asyncio.run(ProvedorNvidia().gerar_pergunta(entrada))
@@ -70,7 +70,7 @@ def test_provedor_nvidia_chama_modelo_e_retorna_contrato(monkeypatch) -> None:
     assert resultado == {
         "pergunta": {"texto": "Como usa Python?"},
         "versao_modelo": "nvidia/nemotron-3.5-bolt-e4b",
-        "versao_prompt": "perguntas-1",
+        "versao_prompt": "perguntas-2",
     }
     requisicao = chamadas[1]
     assert requisicao["url"] == "https://integrate.api.nvidia.com/v1/chat/completions"
@@ -109,7 +109,7 @@ def test_provedor_nvidia_rejeita_json_invalido(monkeypatch, caplog) -> None:
             "vaga": None,
             "interacoes": [],
             "numero_pergunta": 1,
-            "total_perguntas": 3,
+            "total_perguntas": 5,
         }
     )
 
@@ -279,7 +279,7 @@ def test_provedor_nvidia_consulta_resultado_assincrono(monkeypatch) -> None:
             "vaga": None,
             "interacoes": [],
             "numero_pergunta": 1,
-            "total_perguntas": 3,
+            "total_perguntas": 5,
         }
     )
 
@@ -299,7 +299,7 @@ def entrada_pergunta() -> GerarPerguntaEntrada:
             "habilidades": [{"nome": "Python", "nivel": 4}],
             "interacoes": [],
             "numero_pergunta": 1,
-            "total_perguntas": 3,
+            "total_perguntas": 5,
         }
     )
 
@@ -436,6 +436,7 @@ def test_pergunta_seguinte_inclui_nivel_e_historico_para_evitar_repeticao(monkey
         assert dados["numero_pergunta"] == 2
         instrucao = corpo["messages"][0]["content"]
         assert "não repetir perguntas" in instrucao
+        assert "até 3 minutos de resposta" in instrucao
         assert "nível 1 é iniciante e o 5 é avançado" in instrucao
         return httpx.Response(200, json={
             "choices": [{"message": {"content": '{"pergunta":{"texto":"Como dimensionar memória?"}}'}}]
@@ -454,3 +455,38 @@ def test_pergunta_seguinte_inclui_nivel_e_historico_para_evitar_repeticao(monkey
     resultado = asyncio.run(ProvedorNvidia().gerar_pergunta(entrada))
 
     assert resultado["pergunta"]["texto"] == "Como dimensionar memória?"
+
+
+def test_pergunta_repetida_e_regenerada_com_historico_conciso(monkeypatch) -> None:
+    chamadas = []
+
+    def responder(requisicao: httpx.Request) -> httpx.Response:
+        corpo = json.loads(requisicao.content)
+        dados = json.loads(corpo["messages"][1]["content"])
+        chamadas.append(dados)
+        texto = (
+            "Como implementar equals() e hashCode() em Java?"
+            if len(chamadas) == 1
+            else "Como funcionam transações em bancos de dados?"
+        )
+        return httpx.Response(200, json={
+            "choices": [{"message": {"content": json.dumps({"pergunta": {"texto": texto}})}}]
+        })
+
+    simular_http(monkeypatch, responder)
+    entrada = GerarPerguntaEntrada.model_validate(entrada_pergunta().model_dump() | {
+        "interacoes": [
+            {"numero": 1, "pergunta": "Como implementar equals() e hashCode() em Java?", "resposta": "A" * 1000},
+            {"numero": 2, "pergunta": "Como usar uma List em Java?", "resposta": "B" * 1000},
+        ],
+        "numero_pergunta": 3,
+    })
+
+    resultado = asyncio.run(ProvedorNvidia().gerar_pergunta(entrada))
+
+    assert resultado["pergunta"]["texto"] == "Como funcionam transações em bancos de dados?"
+    assert len(chamadas) == 2
+    assert chamadas[0]["interacoes"][0]["resposta"] == ""
+    assert chamadas[0]["interacoes"][1]["resposta"] == "B" * 300
+    assert len(chamadas[0]["perguntas_anteriores"]) == 2
+    assert chamadas[1]["pergunta_rejeitada"] == "Como implementar equals() e hashCode() em Java?"

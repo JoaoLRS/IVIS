@@ -15,20 +15,25 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
     @Modifying
     @Query(value = """
             insert into treinamentos (objeto, codigo_objeto_perfis_aluno,
-              codigo_objeto_vagas_interesse, tipo_contexto, situacao, contexto_registrado)
-            values (:id, :contaId, :vagaId, :tipo, 'EM_ANDAMENTO', cast(:contexto as jsonb))
+              codigo_objeto_vagas_interesse, tipo_contexto, situacao, contexto_registrado,
+              total_perguntas)
+            values (:id, :contaId, :vagaId, :tipo, 'EM_ANDAMENTO', cast(:contexto as jsonb),
+              :totalPerguntas)
             """, nativeQuery = true)
     void inserirTreino(@Param("id") UUID id, @Param("contaId") UUID contaId,
-            @Param("vagaId") UUID vagaId, @Param("tipo") String tipo, @Param("contexto") String contexto);
+            @Param("vagaId") UUID vagaId, @Param("tipo") String tipo, @Param("contexto") String contexto,
+            @Param("totalPerguntas") int totalPerguntas);
 
-    default void criar(UUID id, UUID contaId, UUID vagaId, TipoContexto tipo, String contexto) {
-        inserirTreino(id, contaId, vagaId, tipo.name(), contexto);
+    default void criar(UUID id, UUID contaId, UUID vagaId, TipoContexto tipo, String contexto,
+            int totalPerguntas) {
+        inserirTreino(id, contaId, vagaId, tipo.name(), contexto, totalPerguntas);
     }
 
     @Query(value = """
             select objeto as id, tipo_contexto as tipo, situacao,
               codigo_objeto_vagas_interesse as "vagaId",
-              contexto_registrado ->> 'descricao' as descricao
+              contexto_registrado ->> 'descricao' as descricao,
+              total_perguntas as "totalPerguntas"
             from treinamentos where objeto=:id and codigo_objeto_perfis_aluno=:contaId
             """, nativeQuery = true)
     TreinoLinha buscarLinha(@Param("id") UUID id, @Param("contaId") UUID contaId);
@@ -36,7 +41,7 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
     default Treino buscar(UUID id, UUID contaId) {
         TreinoLinha linha = buscarLinha(id, contaId);
         return linha == null ? null : new Treino(linha.getId(), TipoContexto.valueOf(linha.getTipo()),
-                linha.getSituacao(), linha.getVagaId(), linha.getDescricao());
+                linha.getSituacao(), linha.getVagaId(), linha.getDescricao(), linha.getTotalPerguntas());
     }
 
     @Query(value = """
@@ -248,6 +253,7 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
         String getSituacao();
         UUID getVagaId();
         String getDescricao();
+        int getTotalPerguntas();
     }
     interface PerguntaLinha {
         UUID getId();
@@ -270,7 +276,8 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
         String getDetalhes();
     }
 
-    record Treino(UUID id, TipoContexto tipo, String situacao, UUID vagaId, String descricao) { }
+    record Treino(UUID id, TipoContexto tipo, String situacao, UUID vagaId, String descricao,
+            int totalPerguntas) { }
     record Pergunta(UUID id, int numero, String texto, String resposta,
             Instant criadoEm, Instant expiradaEm) { }
     record Avaliacao(int nota, Instant data, List<String> pontosFortes, List<String> pontosMelhoria,

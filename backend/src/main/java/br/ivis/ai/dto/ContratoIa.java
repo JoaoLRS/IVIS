@@ -54,9 +54,9 @@ public final class ContratoIa {
             @NotNull @JsonProperty("tipo_contexto") TipoContexto tipoContexto,
             @Size(max = 30) List<@Valid Habilidade> habilidades,
             @Valid Vaga vaga,
-            @NotNull @Size(max = 10) List<@Valid Interacao> interacoes,
+            @NotNull @Size(max = 20) List<@Valid Interacao> interacoes,
             @NotNull @Min(1) @JsonProperty("numero_pergunta") Integer numeroPergunta,
-            @NotNull @Min(1) @Max(10) @JsonProperty("total_perguntas") Integer totalPerguntas) {
+            @NotNull @Min(1) @Max(20) @JsonProperty("total_perguntas") Integer totalPerguntas) {
 
         @AssertTrue(message = "O contexto informado não corresponde ao tipo selecionado.")
         public boolean isContextoConsistente() {
@@ -68,7 +68,7 @@ public final class ContratoIa {
             @NotNull @JsonProperty("tipo_contexto") TipoContexto tipoContexto,
             @Size(max = 30) List<@Valid Habilidade> habilidades,
             @Valid Vaga vaga,
-            @NotNull @Size(max = 10) List<@Valid Interacao> interacoes) {
+            @NotNull @Size(max = 20) List<@Valid Interacao> interacoes) {
 
         @AssertTrue(message = "O contexto informado não corresponde ao tipo selecionado.")
         public boolean isContextoConsistente() {
@@ -126,7 +126,7 @@ public final class ContratoIa {
                     List<@NotBlank String> pontosFortes,
             @NotNull @Size(max = 5) @JsonProperty("pontos_melhoria")
                     List<@NotBlank String> pontosMelhoria,
-            @Size(max = 10) @JsonProperty("avaliacoes_por_pergunta")
+            @Size(max = 20) @JsonProperty("avaliacoes_por_pergunta")
                     List<@Valid AvaliacaoPergunta> avaliacoesPorPergunta,
             @JsonProperty("avaliacao_qualitativa") Boolean avaliacaoQualitativa,
             @JsonProperty("nivel_confianca") NivelConfianca nivelConfianca,

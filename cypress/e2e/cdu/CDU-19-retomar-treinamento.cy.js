@@ -1,12 +1,13 @@
 import {
   prepararRetomadaDaEntrevista,
+  reinstalarInterceptacoesRetomada,
   abrirEntrevistaEmAndamento,
   conferirEntrevistaRetomada,
   recarregarEntrevista,
   digitarRespostaDaEntrevista,
   enviarRespostaDaEntrevista,
   conferirProximaPerguntaDaEntrevista,
-  conferirTerceiraRespostaRegistrada,
+  conferirUltimaRespostaRegistrada,
   conferirAvaliacaoDaEntrevista,
   finalizarEntrevista,
   conferirAvaliacaoPersistida,
@@ -14,7 +15,7 @@ import {
   conferirRetomadaSemNovoTreino,
 } from "../funcoes/cdu.js";
 
-describe("CDU-19 - Retomar treinamento em andamento", () => {
+describe("CDU-19 - Retomar treinamento em andamento", { testIsolation: false, retries: 0 }, () => {
   it("atualiza o contador de caracteres ao retomar o treinamento", () => {
     prepararRetomadaDaEntrevista();
     abrirEntrevistaEmAndamento();
@@ -22,19 +23,29 @@ describe("CDU-19 - Retomar treinamento em andamento", () => {
     digitarRespostaDaEntrevista(2);
   });
 
-  it("recupera as respostas após reabrir e recarregar a página e conclui o treino existente", () => {
+  it("recupera as respostas após reabrir e recarregar a página", () => {
     prepararRetomadaDaEntrevista();
     abrirEntrevistaEmAndamento();
     conferirEntrevistaRetomada();
     recarregarEntrevista();
     conferirEntrevistaRetomada();
-    digitarRespostaDaEntrevista(2);
-    enviarRespostaDaEntrevista();
-    conferirProximaPerguntaDaEntrevista(3);
-    digitarRespostaDaEntrevista(3);
-    enviarRespostaDaEntrevista();
-    conferirTerceiraRespostaRegistrada();
-    conferirAvaliacaoDaEntrevista();
+  });
+
+  for (let numero = 2; numero <= 5; numero += 1) {
+    it(`registra a resposta ${numero} na entrevista retomada`, () => {
+      reinstalarInterceptacoesRetomada();
+      digitarRespostaDaEntrevista(numero);
+      enviarRespostaDaEntrevista();
+      if (numero < 5) conferirProximaPerguntaDaEntrevista(numero + 1);
+      else {
+        conferirUltimaRespostaRegistrada();
+        conferirAvaliacaoDaEntrevista();
+      }
+    });
+  }
+
+  it("conclui o treino existente e confere o feedback", () => {
+    reinstalarInterceptacoesRetomada();
     finalizarEntrevista();
     conferirAvaliacaoPersistida();
     conferirFeedbackDaEntrevista();

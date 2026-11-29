@@ -378,6 +378,12 @@ export function conferirContextoDaVagaNoTreino(vaga = vagaDoCaminho) {
   ).should("be.visible");
 }
 
+export function selecionarQuantidadeDePerguntas(quantidade = dadosCaminhoFeliz.totalPerguntas) {
+  cy.get(seletores.treino.quantidadePerguntas(quantidade))
+    .check({ force: true })
+    .should("be.checked");
+}
+
 export function iniciarEntrevistaComIa() {
   cy.contains("button", textos.treino.iniciarEntrevista).click();
 }
@@ -433,7 +439,7 @@ export function conferirTreinoProntoParaFinalizar() {
 export function finalizarTreino() {
   cy.intercept("POST", "**/api/v1/treinos/*/concluir").as("concluirTreinoReal");
   cy.contains(seletores.treino.finalizar, textos.treino.finalizar).click();
-  cy.wait("@concluirTreinoReal", { responseTimeout: 120000 }).then(({ response }) => {
+  cy.wait("@concluirTreinoReal", { responseTimeout: 650000 }).then(({ response }) => {
     expect(response?.statusCode, "status da conclusão do treino no backend").to.eq(200);
   });
 }
