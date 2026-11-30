@@ -202,12 +202,19 @@ class ProvedorNvidia:
         esquema: dict[str, Any],
         nome_esquema: str,
         id_correlacao: str,
+        temperatura: float = 1,
+        top_p: float = 0.95,
     ) -> dict[str, Any]:
         tentativas = 2 if nome_esquema == "avaliacao_gerada" else 1
         for tentativa in range(tentativas):
             try:
+                if temperatura == 1 and top_p == 0.95:
+                    return await self._gerar_json_uma_vez(
+                        instrucao, dados, esquema, nome_esquema, id_correlacao
+                    )
                 return await self._gerar_json_uma_vez(
-                    instrucao, dados, esquema, nome_esquema, id_correlacao
+                    instrucao, dados, esquema, nome_esquema, id_correlacao,
+                    temperatura=temperatura, top_p=top_p,
                 )
             except HTTPException as erro:
                 if erro.status_code != 502 or tentativa + 1 == tentativas:
@@ -225,6 +232,8 @@ class ProvedorNvidia:
         esquema: dict[str, Any],
         nome_esquema: str,
         id_correlacao: str,
+        temperatura: float = 1,
+        top_p: float = 0.95,
     ) -> dict[str, Any]:
         chave_nvidia = configuracoes.chave_nvidia
         if chave_nvidia is None:
@@ -251,8 +260,8 @@ class ProvedorNvidia:
                     "schema": esquema,
                 },
             },
-            "temperature": 1,
-            "top_p": 0.95,
+            "temperature": temperatura,
+            "top_p": top_p,
             "max_tokens": _MAX_TOKENS,
             "stream": False,
             "chat_template_kwargs": {"enable_thinking": False},

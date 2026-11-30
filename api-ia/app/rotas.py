@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.servico import obter_servico_ativo
+from app.desafios import AvaliarCodigoEntrada, AvaliarCodigoResposta, avaliar_codigo
 from app.schemas import (
     GerarAvaliacaoEntrada,
     GerarAvaliacaoResposta,
@@ -21,3 +22,9 @@ async def gerar_avaliacao(
     entrada: GerarAvaliacaoEntrada,
 ) -> GerarAvaliacaoResposta:
     return await obter_servico_ativo().gerar_avaliacao(entrada)
+
+
+@roteador.post("/desafios/avaliar", response_model=AvaliarCodigoResposta)
+async def avaliar_desafio(entrada: AvaliarCodigoEntrada) -> AvaliarCodigoResposta:
+    obter_servico_ativo()
+    return await avaliar_codigo(entrada)

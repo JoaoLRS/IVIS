@@ -8,6 +8,7 @@ import static br.ivis.ai.dto.ContratoIa.GerarPerguntaResposta;
 import static br.ivis.ai.dto.ContratoIa.GerarPerguntaRequisicao;
 
 import br.ivis.common.error.ExcecaoNegocio;
+import br.ivis.daily.DesafioIaContrato;
 import jakarta.validation.Validator;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
@@ -68,6 +69,11 @@ public class IaClient {
                 entrada.interacoes());
         return executar(
                 clienteAvaliacoes, "/v1/avaliacoes/gerar", requisicao, GerarAvaliacaoResposta.class);
+    }
+
+    public DesafioIaContrato.Resposta avaliarCodigo(DesafioIaContrato.Entrada entrada) {
+        return executar(clienteAvaliacoes, "/v1/desafios/avaliar",
+                entrada, DesafioIaContrato.Resposta.class);
     }
 
     private <T> T executar(RestClient cliente, String caminho, Object entrada, Class<T> tipoResposta) {

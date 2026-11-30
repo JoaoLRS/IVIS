@@ -97,6 +97,24 @@ const roteador = createRouter({
       meta: { perfil: "ALUNO" },
     },
     {
+      path: "/desafios/:tecnologia",
+      name: "desafio-apresentacao",
+      component: () => import("../paginas/DesafioApresentacao.vue"),
+      meta: { perfil: "ALUNO" },
+    },
+    {
+      path: "/desafios-historico",
+      name: "desafios-historico",
+      component: () => import("../paginas/DesafiosHistorico.vue"),
+      meta: { perfil: "ALUNO", exigePlano: false },
+    },
+    {
+      path: "/desafios/:tecnologia/tentativas/:id",
+      name: "desafio-editor",
+      component: () => import("../paginas/DesafioEditor.vue"),
+      meta: { perfil: "ALUNO", exigePlano: false },
+    },
+    {
       path: "/historico",
       name: "historico",
       component: () => import("../paginas/Historico.vue"),
