@@ -159,6 +159,13 @@
   color: #edf1fb !important;
 }
 
+:root[data-theme="escuro"] body .page-content .context-card-skills,
+:root[data-theme="escuro"] body .page-content .context-card-skills.context-card-selected {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
 :root[data-theme="escuro"] body .page-content :is(
   .skill-level, .skill-alert, .training-question-count, .context-empty,
   .chat-thread, .chat-message > div, .feedback-summary-group,
@@ -204,6 +211,16 @@
 
 :root[data-theme="escuro"] body .page-content :is(p, small, label, th, td) {
   color: #b5c0d8 !important;
+}
+
+:root[data-theme="escuro"] body .page-content .training-question-count legend {
+  background: #1e2b46;
+  color: #fff !important;
+}
+
+:root[data-theme="escuro"] body .page-content .skill-picker-heading > span {
+  background: transparent;
+  color: #fff !important;
 }
 
 :root[data-theme="escuro"] body .page-content :is(
@@ -407,6 +424,65 @@
   background: #101a2f !important;
   border-color: #51617f !important;
   color: #f3f5ff !important;
+}
+
+:root[data-theme="escuro"] body .plans-page .plan-card {
+  --card-text: #202344;
+  --card-muted: #5b6079;
+  --card-accent: #5142c5;
+  --card-benefits: #e7ebff;
+  border-color: #d8dcf0 !important;
+  background: #f7f8ff !important;
+  color: var(--card-text) !important;
+}
+
+:root[data-theme="escuro"] body .plans-page .plan-card:nth-child(2) {
+  --card-text: #fff;
+  --card-muted: #d9e2ff;
+  --card-accent: #e1e8ff;
+  --card-benefits: #3735a3;
+  border-color: #554fd1 !important;
+  background: #4a40bb !important;
+}
+
+:root[data-theme="escuro"] body .plans-page .plan-card:nth-child(3) {
+  --card-text: #fff;
+  --card-muted: #d7dcff;
+  --card-accent: #e6e8ff;
+  --card-benefits: #252a83;
+  border-color: #353d9c !important;
+  background: #292d91 !important;
+}
+
+:root[data-theme="escuro"] body .plans-page .plan-card:nth-child(4) {
+  --card-text: #fff;
+  --card-muted: #d1d9f5;
+  --card-accent: #e2e9ff;
+  --card-benefits: #171e5c;
+  border-color: #242b69 !important;
+  background: #171b53 !important;
+}
+
+:root[data-theme="escuro"] body .plans-page .plan-card :is(
+  h3, .plan-price-line strong, .plan-benefits li
+) {
+  color: var(--card-text) !important;
+}
+
+:root[data-theme="escuro"] body .plans-page .plan-card :is(
+  .plan-description, .plan-price-line span, .plan-institution-note
+) {
+  color: var(--card-muted) !important;
+}
+
+:root[data-theme="escuro"] body .plans-page .plan-card :is(
+  .plan-type, .plan-benefits li svg
+) {
+  color: var(--card-accent) !important;
+}
+
+:root[data-theme="escuro"] body .plans-page .plan-card .plan-benefits {
+  background: var(--card-benefits) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

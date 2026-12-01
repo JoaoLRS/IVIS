@@ -61,6 +61,8 @@ describe("página Treinos", () => {
     const pagina = mount(Treinos, { global: { stubs: { RouterLink: true } } });
     const iniciar = pagina.findAll("button").find((botao) => botao.text().includes("Iniciar entrevista"));
     expect(iniciar).toBeDefined();
+    expect(pagina.text()).toMatch(/Habilidades do perfil/i);
+    expect(pagina.text()).toMatch(/Quantidade de perguntas/i);
     await pagina.get(".skill-picker-heading button:last-child").trigger("click");
     expect(iniciar?.attributes("disabled")).toBeDefined();
     await pagina.get(".skill-chip").trigger("click");

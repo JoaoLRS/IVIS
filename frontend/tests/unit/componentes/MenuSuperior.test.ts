@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { nextTick, ref } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import MenuSuperior from "../../../src/componentes/MenuSuperior.vue";
+import { definirTema } from "../../../src/estados/tema";
 
 const rotaAtual = ref({ fullPath: "/vagas" });
 
@@ -17,6 +18,24 @@ vi.mock("../../../src/estados/estadoSessao", () => ({
 }));
 
 describe("menu superior", () => {
+  it("mostra o nome do tema atual ao alternar", async () => {
+    definirTema("claro");
+    const menu = mount(MenuSuperior, {
+      props: { aberto: false },
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
+
+    expect(menu.get(".theme-switch-desktop span").text()).toBe("Tema claro");
+
+    await menu.get(".theme-switch-desktop input").setValue(true);
+    expect(menu.get(".theme-switch-desktop span").text()).toBe("Tema escuro");
+
+    await menu.get(".theme-switch-desktop input").setValue(false);
+    expect(menu.get(".theme-switch-desktop span").text()).toBe("Tema claro");
+
+    menu.unmount();
+  });
+
   it("mantém apenas um menu aberto por vez", async () => {
     const menu = mount(MenuSuperior, {
       props: { aberto: false },

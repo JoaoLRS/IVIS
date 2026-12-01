@@ -17,6 +17,9 @@ import { definirTema, temaEscuro } from "../estados/tema";
 defineProps<{ aberto: boolean }>();
 const emit = defineEmits<{ fechar: [] }>();
 const sessao = useEstadoSessao();
+const rotuloTema = computed(() =>
+  temaEscuro.value ? "Tema escuro" : "Tema claro",
+);
 const primeiroNome = computed(
   () => sessao.conta?.nome.trim().split(/\s+/)[0] || "Conta",
 );
@@ -165,8 +168,8 @@ onBeforeUnmount(() =>
         <label class="theme-switch theme-switch-mobile">
           <Moon v-if="temaEscuro" :size="17" aria-hidden="true" />
           <Sun v-else :size="17" aria-hidden="true" />
-          <span>Tema escuro</span>
-          <input type="checkbox" role="switch" aria-label="Tema escuro" :checked="temaEscuro" @change="alterarTema" />
+          <span>{{ rotuloTema }}</span>
+          <input type="checkbox" role="switch" :aria-label="rotuloTema" :checked="temaEscuro" @change="alterarTema" />
           <span class="theme-switch-track" aria-hidden="true" />
         </label>
         <RouterLink to="/conta" @click="emit('fechar')">Meus dados</RouterLink>
@@ -183,8 +186,8 @@ onBeforeUnmount(() =>
       <label class="theme-switch theme-switch-desktop">
         <Moon v-if="temaEscuro" :size="17" aria-hidden="true" />
         <Sun v-else :size="17" aria-hidden="true" />
-        <span>Tema escuro</span>
-        <input type="checkbox" role="switch" aria-label="Tema escuro" :checked="temaEscuro" @change="alterarTema" />
+        <span>{{ rotuloTema }}</span>
+        <input type="checkbox" role="switch" :aria-label="rotuloTema" :checked="temaEscuro" @change="alterarTema" />
         <span class="theme-switch-track" aria-hidden="true" />
       </label>
       <details class="top-menu-profile" @toggle="fecharOutrosMenus">

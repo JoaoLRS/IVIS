@@ -252,7 +252,7 @@ async function cancelar() {
     <section class="training-setup">
       <div class="training-context-grid">
         <article
-          class="context-card"
+          class="context-card context-card-skills"
           :class="{ 'context-card-selected': modo === 'habilidades' }"
         >
           <label class="context-card-heading">
