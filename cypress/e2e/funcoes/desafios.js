@@ -5,14 +5,15 @@ const id = "bee10000-0000-4000-8000-000000000001";
 let revisao = 0;
 let codigo = "def primeiro_unico(valores):\n    return -1";
 let situacao = "DISPONIVEL";
+let iniciadaEm = new Date().toISOString();
 
 function tentativa() {
   return {
     id, data, tecnologia: "python", situacao, titulo: "Primeiro valor único",
     enunciado: "Devolva o primeiro inteiro que aparece uma vez.",
     exemplos: "[4, 2, 4, 3, 2] → 3", codigo, revisao,
-    iniciadaEm: new Date(Date.now() - 1000).toISOString(),
-    prazoEm: new Date(Date.now() + 19 * 60000).toISOString(),
+    iniciadaEm,
+    prazoEm: new Date(new Date(iniciadaEm).getTime() + 20 * 60000).toISOString(),
     enviadaEm: situacao === "CONCLUIDO" ? new Date().toISOString() : null,
     notaBase: situacao === "CONCLUIDO" ? 80 : null,
     multiplicador: situacao === "CONCLUIDO" ? 3 : null,
@@ -31,6 +32,13 @@ export function prepararDesafioDiario() {
   revisao = 0;
   codigo = "def primeiro_unico(valores):\n    return -1";
   situacao = "DISPONIVEL";
+  iniciadaEm = new Date().toISOString();
+  reinstalarInterceptacoesDesafioDiario();
+  cy.visit("/inicio");
+  cy.wait("@desafiosHoje");
+}
+
+export function reinstalarInterceptacoesDesafioDiario() {
   prepararSessao();
   cy.intercept("GET", "**/api/v1/desafios/hoje", {
     statusCode: 200,
@@ -42,9 +50,15 @@ export function prepararDesafioDiario() {
     tentativaId: situacao === "DISPONIVEL" ? null : id,
     ranking: { disponivel: true, posicoes: situacao === "CONCLUIDO"
       ? [{ posicao: 1, nome: "Aluno Teste", pontos: 240, propria: true }] : [] },
+    rankingGeral: { disponivel: true, posicoes: [
+      { posicao: 1, nome: "Aluna Anterior", pontos: 300, desafiosConcluidos: 1, propria: false },
+      { posicao: 2, nome: "Aluno Teste", pontos: situacao === "CONCLUIDO" ? 240 : 0,
+        desafiosConcluidos: situacao === "CONCLUIDO" ? 1 : 0, propria: true },
+    ] },
   })).as("apresentacaoDesafio");
   cy.intercept("POST", "**/api/v1/desafios/hoje/python/tentativa", (req) => {
     situacao = "EM_ANDAMENTO";
+    iniciadaEm = new Date().toISOString();
     req.reply(tentativa());
   }).as("iniciarDesafio");
   cy.intercept("GET", `**/api/v1/desafios/tentativas/${id}`, (req) => req.reply(tentativa()))
@@ -58,8 +72,6 @@ export function prepararDesafioDiario() {
     situacao = "EM_AVALIACAO";
     req.reply(tentativa());
   }).as("submeterDesafio");
-  cy.visit("/inicio");
-  cy.wait("@desafiosHoje");
 }
 
 export function abrirApresentacaoDesafio() {
@@ -68,6 +80,15 @@ export function abrirApresentacaoDesafio() {
   cy.contains("Devolva o primeiro inteiro").should("not.exist");
   cy.contains("20 minutos").should("be.visible");
   cy.contains("Ranking da sua organização").should("be.visible");
+  cy.contains("Pontos acumulados em todos os desafios").should("be.visible");
+  cy.contains("Aluna Anterior").should("be.visible");
+}
+
+export function conferirRankingDiarioSeparado() {
+  cy.contains("button", "Hoje").click();
+  cy.contains("Ainda não há resultados avaliados hoje.").should("be.visible");
+  cy.contains("button", "Geral").click();
+  cy.contains("Aluna Anterior").should("be.visible");
 }
 
 export function iniciarDesafioDiario() {
@@ -80,7 +101,7 @@ export function iniciarDesafioDiario() {
 
 export function escreverESalvarSolucao() {
   cy.get("#desafio-codigo").clear().type("def primeiro_unico(valores):{enter}    return valores[0]", { parseSpecialCharSequences: true });
-  cy.wait("@salvarDesafio");
+  cy.wait("@salvarDesafio", { requestTimeout: 10000 });
   cy.contains("Código salvo").should("be.visible");
 }
 
@@ -98,5 +119,8 @@ export function conferirResultadoERanking() {
   cy.contains("A lógica atende ao contrato").should("be.visible");
   cy.contains("Ver ranking de hoje").click();
   cy.contains("Ranking da sua organização").should("be.visible");
+  cy.contains("Resultados de PYTHON em").should("be.visible");
   cy.contains("Aluno Teste").should("be.visible");
+  cy.contains("button", "Geral").click();
+  cy.contains("Aluna Anterior").should("be.visible");
 }

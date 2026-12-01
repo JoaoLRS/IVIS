@@ -27,8 +27,7 @@ const roteador = createRouter({
     {
       path: "/alterar-senha",
       name: "alterar-senha",
-      component: () => import("../paginas/AlterarSenha.vue"),
-      meta: { exigePlano: false },
+      redirect: "/login?recuperar=1",
     },
     {
       path: "/meu-plano",
@@ -77,6 +76,24 @@ const roteador = createRouter({
       name: "instituicao",
       component: () => import("../paginas/Instituicao.vue"),
       meta: { perfil: "INSTITUICAO" },
+    },
+    {
+      path: "/instituicao/indicadores",
+      name: "indicadores-instituicao",
+      component: () => import("../paginas/IndicadoresInstituicao.vue"),
+      meta: { perfil: "INSTITUICAO" },
+    },
+    {
+      path: "/instituicao/alunos/:id",
+      name: "aluno-institucional",
+      component: () => import("../paginas/AlunoInstitucional.vue"),
+      meta: { perfil: "INSTITUICAO" },
+    },
+    {
+      path: "/meu-desempenho",
+      name: "meu-desempenho",
+      component: () => import("../paginas/MeuDesempenho.vue"),
+      meta: { perfil: "ALUNO", exigePlano: false },
     },
     {
       path: "/vagas",
@@ -148,7 +165,7 @@ export async function verificarAcesso(to: RouteLocationNormalized) {
   const autenticado = await sessao.restaurar();
 
   if (to.meta.publico) {
-    if (autenticado && (to.name === "login" || to.name === "cadastro")) {
+    if (autenticado && (to.name === "cadastro" || (to.name === "login" && to.query.recuperar !== "1"))) {
       return sessao.temPlano
         ? sessao.conta?.tipoConta === "INSTITUICAO"
           ? "/instituicao"

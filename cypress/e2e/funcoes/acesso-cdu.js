@@ -182,31 +182,39 @@ export function conferirAusenciaDePlano() {
 
 export function abrirTrocaDeSenha() {
   prepararSessao();
-  cy.intercept("POST", "**/api/v1/conta/senha", { statusCode: 204 }).as("trocarSenha");
+  cy.intercept("POST", "**/api/v1/senhas/recuperacao", { statusCode: 202, body: {} }).as("solicitarCodigoConta");
+  cy.intercept("GET", "**/api/v1/senhas/redefinicao/autorizacao", { statusCode: 401 });
+  cy.intercept("POST", "**/api/v1/senhas/validacao-codigo", { statusCode: 204 }).as("validarCodigoConta");
+  cy.intercept("POST", "**/api/v1/senhas/redefinicao", { statusCode: 204 }).as("redefinirSenhaConta");
   cy.visit("/conta");
-  cy.get("#nome-conta")
-    .should("have.css", "background-color", "rgb(255, 255, 255)")
-    .and("have.css", "border-top-color", "rgb(146, 152, 167)");
+  cy.get("#nome-conta").should("be.visible");
   cy.contains(".account-security-card a", "Alterar senha").should("be.visible").click();
-  cy.location("pathname").should("eq", "/alterar-senha");
-  cy.contains("h1", "Alterar senha").should("be.visible");
-  cy.get("#senha-atual")
-    .should("have.css", "background-color", "rgb(255, 255, 255)")
-    .and("have.css", "border-top-color", "rgb(146, 152, 167)");
+  cy.location("pathname").should("eq", "/login");
+  cy.location("search").should("include", "recuperar=1");
+  cy.contains("h1", "Recupere seu acesso").should("be.visible");
 }
-export function informarSenhasDaConta() {
-  cy.get("#senha-atual").type("SenhaAtualSintetica123!", { log: false });
-  cy.get("#nova-senha-conta").type("NovaSenhaSintetica123!", { log: false });
-  cy.get("#confirmar-senha-conta").type("NovaSenhaSintetica123!", { log: false });
+export function solicitarCodigoDaConta() {
+  cy.contains("button", "Enviar código").click();
+  cy.wait("@solicitarCodigoConta").its("request.body").should("deep.equal", { email: "poppy.cdu@gmail.com" });
+  cy.contains("h1", "Confira seu e-mail").should("be.visible");
+}
+export function validarCodigoDaConta() {
+  cy.get("#recovery-code").type("12345678");
+  cy.contains("button", "Verificar código").click();
+  cy.wait("@validarCodigoConta");
+  cy.contains("h1", "Crie sua nova senha").should("be.visible");
+}
+export function informarNovaSenhaDaConta() {
+  cy.get("#nova-senha").type("NovaSenhaSintetica123!", { log: false });
+  cy.get("#confirmar-senha").type("NovaSenhaSintetica123!", { log: false });
 }
 export function confirmarTrocaDeSenha() {
-  cy.contains("button", "Salvar nova senha").click();
-  cy.wait("@trocarSenha").its("request.body").should("deep.equal", {
-    senhaAtual: "SenhaAtualSintetica123!", novaSenha: "NovaSenhaSintetica123!",
-  });
+  cy.contains("button", "Redefinir senha").click();
+  cy.wait("@redefinirSenhaConta").its("request.body").should("deep.equal", { novaSenha: "NovaSenhaSintetica123!" });
 }
 export function conferirSenhaAlterada() {
-  cy.contains('[role="status"]', "Senha alterada.").should("be.visible");
-  cy.get("#senha-atual").should("have.value", "");
-  cy.get("#nova-senha-conta").should("have.value", "");
+  cy.contains('[role="status"]', "Senha redefinida").should("be.visible");
+  cy.contains("a", "Entrar na conta").click();
+  cy.location("pathname").should("eq", "/login");
+  cy.contains("h1", "Entrar na conta").should("be.visible");
 }

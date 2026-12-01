@@ -17,6 +17,7 @@ export interface PosicaoDesafio {
   nome: string;
   pontos: number;
   propria: boolean;
+  desafiosConcluidos?: number;
 }
 
 export interface RankingDesafio {
@@ -27,6 +28,7 @@ export interface RankingDesafio {
 export interface ApresentacaoDesafio extends CartaoDesafio {
   tentativaId: string | null;
   ranking: RankingDesafio;
+  rankingGeral: RankingDesafio;
 }
 
 export interface CriterioDesafio {

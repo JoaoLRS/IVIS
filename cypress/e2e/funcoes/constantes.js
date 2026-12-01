@@ -122,7 +122,6 @@ export const seletores = {
     cnpj: "#cnpj-conta",
     telefone: "#telefone-conta",
     endereco: "#endereco-conta",
-    instituicao: "#instituicao-conta",
   },
   navegacao: {
     perfilConta: ".top-menu-profile summary",
@@ -244,11 +243,10 @@ export const textos = {
     entrarNaConta: "Entrar na conta",
   },
   conta: {
-    tituloAluno: "Editar dados do aluno",
+    tituloAluno: "Meus dados",
     meusDados: "Meus dados",
     salvar: "Salvar alterações",
     atualizada: "Dados atualizados.",
-    semInstituicao: "Sem instituição vinculada",
   },
   plano: {
     tituloPagina: "Um plano simples para começar a praticar",

@@ -70,6 +70,11 @@ public class DesafioController {
         return servico.ranking(aluno(jwt), tecnologia, data);
     }
 
+    @GetMapping("/ranking/geral")
+    public Map<String, Object> rankingGeral(@AuthenticationPrincipal Jwt jwt) {
+        return servico.rankingGeral(aluno(jwt));
+    }
+
     @GetMapping("/historico")
     public List<DesafioRepository.Historico> historico(@AuthenticationPrincipal Jwt jwt) {
         return servico.historico(aluno(jwt));

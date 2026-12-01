@@ -46,11 +46,11 @@ onMounted(async () => {
 
 <style scoped>
 .history-wrap{max-width:1200px;margin:0 auto;padding:28px 28px 80px;color:#141b39}
-.history-back{color:#5d4fd1;text-decoration:none;font-weight:700;font-size:.9rem}
+.history-back{color:#5d4fd1;text-decoration:none;font-weight:700;font-size:1rem}
 .history-back:hover{text-decoration:underline}
 .history-back:focus-visible,.history-item:focus-visible,.history-empty a:focus-visible{outline:3px solid #aaa1f4;outline-offset:3px}
 .history-head{display:flex;align-items:end;justify-content:space-between;gap:32px;margin:28px 0 22px;padding-bottom:24px;border-bottom:1px solid #e0e4ed}
-.history-head span{color:#5d4fd1;font-size:.86rem;font-weight:800}
+.history-head>div:first-child>span{color:#5d4fd1;font-size:1rem;font-weight:800}
 .history-head h1{font-size:clamp(1.9rem,3vw,2.5rem);line-height:1.15;margin:10px 0 8px;letter-spacing:-.025em}
 .history-head p{color:#657089;line-height:1.6;margin:0}
 .history-summary{display:flex;gap:0;flex:none;border:1px solid #e0e4ed;background:#fff}

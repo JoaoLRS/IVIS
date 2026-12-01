@@ -83,6 +83,7 @@ public class DesafioService {
         resposta.put("tentativaId", tentativa == null ? null : tentativa.id());
         resposta.put("pontos", tentativa == null ? null : tentativa.pontos());
         resposta.put("ranking", ranking(aluno, tecnologia, data));
+        resposta.put("rankingGeral", rankingGeral(aluno));
         return resposta;
     }
 
@@ -139,6 +140,13 @@ public class DesafioService {
         if (instituicao == null) return Map.of("disponivel", false, "posicoes", List.of());
         var posicoes = dados.ranking(instituicao, data, tecnologia, aluno);
         return Map.of("disponivel", true, "posicoes", posicoes);
+    }
+
+    public Map<String, Object> rankingGeral(UUID aluno) {
+        acesso(aluno);
+        UUID instituicao = dados.instituicaoAtiva(aluno);
+        if (instituicao == null) return Map.of("disponivel", false, "posicoes", List.of());
+        return Map.of("disponivel", true, "posicoes", dados.rankingGeral(instituicao, aluno));
     }
 
     public List<DesafioRepository.Historico> historico(UUID aluno) {

@@ -7,6 +7,7 @@ import { obterTokenCsrf } from "../servicos/perfilAluno";
 import RequisitosSenha from "../componentes/RequisitosSenha.vue";
 import VisualEntrevista from "../componentes/VisualEntrevista.vue";
 import { senhaValida } from "../validacao/senha";
+import { useEstadoSessao } from "../estados/estadoSessao";
 
 const email = ref(
   typeof window.history.state?.emailRecuperacao === "string"
@@ -20,6 +21,7 @@ const confirmacao = ref("");
 const erro = ref("");
 const concluido = ref(false);
 const processando = ref(false);
+const sessao = useEstadoSessao();
 const endereco = new URL(window.location.href);
 if (endereco.hash.startsWith("#token=") || endereco.searchParams.has("token")) {
   endereco.hash = "";
@@ -48,6 +50,7 @@ async function redefinir() {
       { novaSenha: senha.value },
       { withCredentials: true, headers: { "X-XSRF-TOKEN": csrf } },
     );
+    sessao.encerrarSessaoLocal();
     senha.value = "";
     confirmacao.value = "";
     codigo.value = "";

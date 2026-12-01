@@ -4,7 +4,7 @@
 
 **Data:** 29/11/2026
 
-**Escopo:** desafios de programação no estilo LeetCode, pontuação e ranking diário institucional.
+**Escopo:** desafios de programação no estilo LeetCode, pontuação, ranking diário e ranking geral institucional.
 **Este documento descreve o objetivo completo e registra o estado atual da implementação.**
 
 ## Estado da entrega em 29/11/2026
@@ -25,7 +25,7 @@ O desafio é separado do treinamento de entrevista existente. As entrevistas con
 ## 2. Jornada do aluno
 
 1. Na página inicial, o aluno vê **Desafios de hoje**, com tecnologias disponíveis e estado de cada uma: disponível, em andamento, em avaliação ou concluído.
-2. Ao selecionar **Desafio de hoje**, abre a **tela de apresentação** da tecnologia. Essa tela explica a dinâmica, mostra as faixas de pontuação e o limite de 20 minutos, **sem revelar o enunciado ou os exemplos antes do início do cronômetro**. Antes da tentativa, a pontuação pessoal aparece como “Ainda não participou”; depois, mostra a pontuação obtida. Se houver vínculo institucional ativo, a tela também mostra o ranking diário dessa organização e a posição do aluno, quando houver.
+2. Ao selecionar **Desafio de hoje**, abre a **tela de apresentação** da tecnologia. Essa tela explica a dinâmica, mostra as faixas de pontuação e o limite de 20 minutos, **sem revelar o enunciado ou os exemplos antes do início do cronômetro**. Antes da tentativa, a pontuação pessoal aparece como “Ainda não participou”; depois, mostra a pontuação obtida. Se houver vínculo institucional ativo, a tela mostra por padrão o ranking geral acumulado da organização e permite consultar separadamente o ranking diário da tecnologia.
 3. **Iniciar desafio** cria ou recupera a única tentativa do dia e abre a **tela de programação**. O cronômetro começa no servidor nesse ato. Visitar a apresentação não inicia o tempo.
 4. A tela de programação mostra enunciado, exemplos, restrições, assinatura ou projeto inicial, editor, cronômetro, **Executar exemplos** e **Enviar solução**. Executar exemplos pode ser repetido e não consome o envio final.
 5. Ao enviar, ou quando completar 20 minutos, a tentativa é fechada com a última versão de código salva. A API de IA avalia a solução conforme a rubrica do problema; quando houver execução controlada, recebe também o resultado dos testes como evidência. O aluno vê “Em avaliação” até o resultado estar pronto.
@@ -134,10 +134,12 @@ O contrato deve padronizar erros: sem acesso, tecnologia inexistente, publicaç�
 
 ## 7. Ranking e privacidade
 
+- Ranking geral da organização soma os pontos de todas as tentativas concluídas, em todas as tecnologias e datas, para cada aluno com vínculo ativo. Tentativas registradas em outra organização não entram nessa soma. Alunos sem tentativa concluída aparecem com zero ponto e zero desafios, sem se confundirem com uma nota técnica avaliada.
+
 - Ranking diário separado por **organização, tecnologia e data**. Só participam resultados concluídos de alunos autorizados naquela organização.
 - No início da tentativa, registrar a organização do vínculo ativo como retrato para o ranking daquela data. A consulta precisa verificar o vínculo atual e a política de acesso: um aluno desvinculado não deve continuar consultando o ranking privado da antiga organização. Os pontos históricos pessoais permanecem consultáveis ao titular.
 - Ordenar por pontos decrescentes. Pontos iguais recebem a mesma posição; não usar tempo como segundo critério de classificação, pois ele já compõe a pontuação. Definir critério estável apenas para apresentação visual entre empatados.
-- Antes de participar, mostrar a lista e “Você ainda não participou”, sem criar pontuação fictícia. Usuário sem organização vê seu resultado individual e não recebe ranking institucional.
+- No ranking diário, antes de participar, mostrar a lista sem criar uma posição fictícia para o aluno. No ranking geral, o aluno vinculado aparece com o total acumulado, inclusive zero quando ainda não concluiu desafios. Usuário sem organização vê seu resultado individual e não recebe ranking institucional.
 - Expor apenas nome de exibição, posição e pontos; não revelar código, dados de conta ou respostas dos testes ocultos de outros participantes.
 - O ranking deve indicar data, tecnologia e horário de atualização. Resultados ainda em avaliação não entram até a conclusão.
 

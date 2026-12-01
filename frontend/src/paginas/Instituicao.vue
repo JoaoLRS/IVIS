@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import { RouterLink } from "vue-router";
 import { UserPlus, Users, Building2, UserRoundX, RefreshCw } from "lucide-vue-next";
 import { useEstadoSessao } from "../estados/estadoSessao";
 import { obterTokenCsrf } from "../servicos/perfilAluno";
 import RequisitosSenha from "../componentes/RequisitosSenha.vue";
 import { senhaValida } from "../validacao/senha";
+import { telefoneValido } from "../validacao/telefone";
 import {
   cadastrarEVincularAluno,
   listarAlunosInstituicao,
@@ -81,6 +83,10 @@ async function cadastrarAluno() {
   if (!contratoId.value || !haVagas.value) return;
   erro.value = "";
   sucesso.value = "";
+  if (!telefoneValido(novoAluno.value.telefone)) {
+    erro.value = "Informe um telefone válido com DDD (fixo ou celular).";
+    return;
+  }
   if (!senhaValida(novoAluno.value.senha)) {
     erro.value = "A senha do aluno ainda não atende a todos os requisitos informados.";
     return;
@@ -159,7 +165,7 @@ onMounted(carregar);
       <div>
         <span class="institution-kicker">ÁREA DA INSTITUIÇÃO</span>
         <h1>{{ sessao.conta?.nome }}</h1>
-        <p>Gerencie os alunos que usam o plano da sua instituição.</p>
+        <p>Acompanhe a turma e gerencie os alunos vinculados.</p>
       </div>
       <div class="institution-admin"><Building2 :size="18" /><span><small>Responsável</small><strong>{{ sessao.conta?.nomeResponsavel || sessao.conta?.nome }}</strong></span></div>
     </header>
@@ -170,20 +176,43 @@ onMounted(carregar);
       <article><UserPlus :size="20" /><span>Vagas disponíveis<strong>{{ vagasLivres ?? "Ilimitadas" }}</strong></span></article>
     </div>
 
+    <RouterLink class="institution-insights" to="/instituicao/indicadores">
+      <div><span>DESEMPENHO DA TURMA</span><strong>Explore os indicadores da instituição</strong><small>Participação, frequência de treinos, habilidades e evolução no período.</small></div>
+      <span aria-hidden="true">Ver indicadores →</span>
+    </RouterLink>
+
     <section class="institution-card">
-      <header><div><h2>Alunos participantes</h2><p>Vincule uma conta existente ou cadastre um novo aluno.</p></div><button type="button" class="institution-refresh" :disabled="carregando" @click="carregar"><RefreshCw :size="16" /> Atualizar</button></header>
+      <header><div><h2>Alunos participantes</h2><p>Selecione um aluno para editar a conta e consultar seu desempenho.</p></div><button type="button" class="institution-refresh" :disabled="carregando" @click="carregar"><RefreshCw :size="16" /> Atualizar</button></header>
+      <p v-if="erro" class="institution-alert error" role="alert">{{ erro }}</p>
+      <p v-if="sucesso" class="institution-alert success" role="status">{{ sucesso }}</p>
+      <div v-if="carregando" class="institution-empty">Carregando os alunos vinculados...</div>
+      <div v-else-if="alunos.length" class="institution-table-wrap">
+        <table><thead><tr><th>Aluno</th><th>E-mail</th><th>Vinculado em</th><th><span class="visually-hidden">Ações</span></th></tr></thead>
+          <tbody><tr v-for="aluno in alunos" :key="aluno.id"><td><RouterLink class="institution-student-link" :to="`/instituicao/alunos/${aluno.id}`">{{ aluno.nomeAluno }} →</RouterLink></td><td>{{ aluno.emailAluno }}</td><td>{{ new Date(aluno.vinculadoEm).toLocaleDateString('pt-BR') }}</td><td><button type="button" class="institution-remove" :disabled="processando" :aria-label="`Remover ${aluno.nomeAluno}`" @click="removerAluno(aluno)"><UserRoundX :size="16" /> Remover</button></td></tr></tbody>
+        </table>
+      </div>
+      <div v-else-if="contratoId" class="institution-empty">Ainda não há alunos neste plano. Use uma das opções abaixo para adicionar o primeiro aluno.</div>
+    </section>
+
+    <section class="institution-management">
+      <div class="institution-management-heading"><span>GERENCIAR ACESSOS</span><h2>Adicionar alunos</h2><p>Escolha uma opção para incluir alunos no plano institucional.</p></div>
+      <details v-if="contratoId" class="institution-option">
+        <summary>Vincular uma conta existente <span aria-hidden="true">+</span></summary>
       <form v-if="contratoId" class="institution-add-form" @submit.prevent="adicionarAluno">
         <label for="email-aluno">E-mail da conta do aluno</label>
         <div><input id="email-aluno" v-model="emailAluno" type="email" autocomplete="email" placeholder="aluno@exemplo.com" required /><button type="submit" :disabled="processando || !haVagas"><UserPlus :size="16" /> {{ processando ? "Salvando..." : "Vincular aluno" }}</button></div>
         <small>{{ vagasUsadas }} {{ vagasTotais === null ? "alunos vinculados, sem limite de vagas." : `de ${vagasTotais} vagas ocupadas. Remover um aluno libera uma vaga.` }}</small>
       </form>
+      </details>
+      <details v-if="contratoId" class="institution-option">
+        <summary>Cadastrar novo aluno <span aria-hidden="true">+</span></summary>
       <form v-if="contratoId" class="institution-register-form" @submit.prevent="cadastrarAluno">
         <div class="institution-register-heading"><h3>Cadastrar novo aluno</h3><p>Crie a conta com os dados do aluno. O vínculo será feito com esta instituição.</p></div>
         <div class="institution-register-grid">
           <label>Nome completo<input v-model="novoAluno.nome" autocomplete="name" maxlength="160" required /></label>
           <label>E-mail<input v-model="novoAluno.email" type="email" autocomplete="email" maxlength="254" required /></label>
           <label>CPF<input v-model="novoAluno.cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required /></label>
-          <label>Telefone<input v-model="novoAluno.telefone" type="tel" autocomplete="tel" maxlength="30" required /></label>
+          <label>Telefone<input v-model="novoAluno.telefone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required /><small v-if="novoAluno.telefone && !telefoneValido(novoAluno.telefone)" class="text-danger">Informe um telefone com DDD válido.</small></label>
           <label class="institution-register-wide">Endereço<input v-model="novoAluno.endereco" autocomplete="street-address" maxlength="500" required /></label>
           <label>Senha<input v-model="novoAluno.senha" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="requisitos-senha-aluno" required /></label>
           <label>Confirmar senha<input v-model="novoAluno.confirmarSenha" type="password" autocomplete="new-password" minlength="8" maxlength="128" required /></label>
@@ -191,16 +220,8 @@ onMounted(carregar);
         <RequisitosSenha id="requisitos-senha-aluno" :senha="novoAluno.senha" />
         <button type="submit" :disabled="processando || !haVagas"><UserPlus :size="16" /> {{ processando ? "Salvando..." : "Cadastrar e vincular" }}</button>
       </form>
+      </details>
       <p v-else class="institution-empty">Nenhum plano institucional ativo foi encontrado. Contrate um plano para liberar as vagas para seus alunos.</p>
-      <p v-if="erro" class="institution-alert error" role="alert">{{ erro }}</p>
-      <p v-if="sucesso" class="institution-alert success" role="status">{{ sucesso }}</p>
-      <div v-if="carregando" class="institution-empty">Carregando os alunos vinculados...</div>
-      <div v-else-if="alunos.length" class="institution-table-wrap">
-        <table><thead><tr><th>Aluno</th><th>E-mail</th><th>Vinculado em</th><th></th></tr></thead>
-          <tbody><tr v-for="aluno in alunos" :key="aluno.id"><td>{{ aluno.nomeAluno }}</td><td>{{ aluno.emailAluno }}</td><td>{{ new Date(aluno.vinculadoEm).toLocaleDateString('pt-BR') }}</td><td><button type="button" class="institution-remove" :disabled="processando" :aria-label="`Remover ${aluno.nomeAluno}`" @click="removerAluno(aluno)"><UserRoundX :size="16" /> Remover</button></td></tr></tbody>
-        </table>
-      </div>
-      <div v-else-if="contratoId" class="institution-empty">Ainda não há alunos neste plano. Use uma das opções acima para adicionar o primeiro aluno.</div>
     </section>
   </section>
 </template>
@@ -225,4 +246,34 @@ onMounted(carregar);
     box-shadow: 0 0 0 0.2rem #6757df1b;
     outline: 0;
   }
+  .institution-page { max-width: 1320px; padding: 44px 24px 72px; color: #141b39; }
+  .institution-heading { align-items: center; }
+  .institution-heading h1 { font-size: clamp(2rem, 3vw, 2.7rem); color: #141b39; }
+  .institution-heading p { font-size: .95rem; }
+  .institution-stats article { min-height: 116px; padding: 23px; }
+  .institution-stats span { font-size: .86rem; }
+  .institution-stats strong { font-size: 2rem; color: #141b39; }
+  .institution-insights { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; padding: 22px 26px; border: 1px solid #dce2ee; border-left: 4px solid #6050d6; background: #fff; color: #141b39; text-decoration: none; }
+  .institution-insights div { display: grid; gap: 5px; }
+  .institution-insights div span,.institution-management-heading span { color: #6050d6; font-size: .8rem; font-weight: 800; letter-spacing: .07em; }
+  .institution-insights strong { font-size: 1.15rem; }
+  .institution-insights small { color: #657089; font-size: .86rem; }
+  .institution-insights > span { white-space: nowrap; color: #6050d6; font-weight: 700; }
+  .institution-student-link { color: #5144bf; font-weight: 700; text-decoration: none; }
+  .institution-student-link:hover { text-decoration: underline; }
+  .institution-card > header { padding: 24px 26px; }
+  .institution-card h2,.institution-management-heading h2 { color: #141b39; font-size: 1.35rem; }
+  .institution-card header p { font-size: .88rem; }
+  th,td { padding: 18px 24px; font-size: .88rem; }
+  .institution-management { margin-top: 34px; }
+  .institution-management-heading { margin-bottom: 18px; }
+  .institution-management-heading h2 { margin: 7px 0; }
+  .institution-management-heading p { margin: 0; color: #657089; }
+  .institution-option { margin-bottom: 10px; border: 1px solid #dce2ee; background: #fff; }
+  .institution-option summary { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; color: #141b39; font-weight: 700; cursor: pointer; list-style: none; }
+  .institution-option summary::-webkit-details-marker { display: none; }
+  .institution-option summary span { color: #6050d6; font-size: 1.4rem; line-height: 1; }
+  .institution-option[open] summary span { transform: rotate(45deg); }
+  .institution-add-form,.institution-register-form { border-top: 1px solid #dce2ee; border-bottom: 0; background: #fff; }
+  @media(max-width:700px){.institution-page{padding:28px 16px 48px}.institution-insights{align-items:flex-start;flex-direction:column}}
 </style>

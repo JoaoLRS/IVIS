@@ -59,10 +59,12 @@ const titulos = computed<Record<string, string>>(() => ({
     sessao.conta?.tipoConta === "INSTITUICAO"
       ? "Dados da instituição"
       : "Dados do aluno",
-  "alterar-senha": "Alterar senha",
   planos: "Planos disponíveis",
   "meu-plano": "Meu plano",
   instituicao: "Área da instituição",
+  "indicadores-instituicao": "Indicadores da turma",
+  "aluno-institucional": "Dados do aluno",
+  "meu-desempenho": "Meu desempenho",
 }));
 </script>
 

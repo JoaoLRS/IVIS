@@ -178,6 +178,9 @@ describe(
       responderPerguntaDaIa();
       enviarRespostaDoTreino(5);
       conferirTreinoProntoParaFinalizar();
+    });
+
+    it("finaliza a entrevista e acompanha a avaliação", () => {
       finalizarTreino();
     });
 

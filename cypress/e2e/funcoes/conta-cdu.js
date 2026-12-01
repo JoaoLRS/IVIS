@@ -16,6 +16,7 @@ export function abrirContaDoAlunoVinculado() {
   abrirComoAluno(rotas.conta, {
     conta: { ...alunoCdu, objetoInstituicao: objetoInstituicaoCdu },
   });
+  cy.contains("Código do objeto da instituição vinculada").should("not.exist");
 }
 export function prepararEdicaoDaContaDoAluno() {
   prepararAtualizacaoDaConta(alunoAtualizadoCdu, "salvarAluno");
@@ -33,11 +34,6 @@ export function prepararEdicaoDaContaDaInstituicao() {
     },
     "salvarInstituicao",
   );
-}
-export function conferirInstituicaoDaContaPreservada() {
-  cy.get(seletores.conta.instituicao)
-    .should("have.value", objetoInstituicaoCdu)
-    .and("have.attr", "readonly");
 }
 export function salvarDadosDaContaEditada() {
   cy.contains("button", textos.conta.salvar).click();

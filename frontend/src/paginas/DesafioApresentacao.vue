@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ArrowRight, Clock3, Code2, Trophy } from "lucide-vue-next";
 import { apresentarDesafio, iniciarDesafio, type ApresentacaoDesafio } from "../servicos/desafios";
@@ -10,12 +10,16 @@ const desafio = ref<ApresentacaoDesafio | null>(null);
 const carregando = ref(true);
 const iniciando = ref(false);
 const erro = ref("");
+const tipoRanking = ref<"geral" | "diario">(route.query.ranking === "hoje" ? "diario" : "geral");
+const rankingExibido = computed(() => tipoRanking.value === "geral"
+  ? desafio.value?.rankingGeral : desafio.value?.ranking);
 const tecnologia = () => String(route.params.tecnologia ?? "");
 const dataFormatada = (data: string) => data.split("-").reverse().join("/");
 
 async function carregar() {
   carregando.value = true;
   erro.value = "";
+  tipoRanking.value = route.query.ranking === "hoje" ? "diario" : "geral";
   try { desafio.value = await apresentarDesafio(tecnologia()); }
   catch { erro.value = "Não foi possível carregar o desafio. Tente novamente."; }
   finally { carregando.value = false; }
@@ -65,7 +69,7 @@ watch(() => route.params.tecnologia, carregar);
           </RouterLink>
         </div>
       </header>
-      <div class="daily-content" :class="{ 'daily-content-single': !desafio.ranking.disponivel }">
+      <div class="daily-content" :class="{ 'daily-content-single': !desafio.rankingGeral.disponivel }">
         <section class="daily-panel daily-guide">
           <div class="daily-section-heading">
             <h2>Como funciona</h2>
@@ -87,20 +91,27 @@ watch(() => route.params.tecnologia, carregar);
             <div><span>Até 20 min</span><strong>1×</strong></div>
           </div>
         </section>
-        <aside v-if="desafio.ranking.disponivel" class="daily-panel daily-ranking-panel">
+        <aside v-if="desafio.rankingGeral.disponivel" class="daily-panel daily-ranking-panel">
           <div class="daily-section-heading daily-ranking-heading">
             <h2>Ranking da sua organização</h2>
-            <span>{{ dataFormatada(desafio.data) }}</span>
           </div>
-          <p class="daily-ranking-description">Resultados de {{ desafio.tecnologia.toUpperCase() }} avaliados hoje.</p>
-          <p v-if="!desafio.ranking.posicoes.length" class="daily-empty">Ainda não há resultados avaliados hoje.</p>
-          <ol v-else class="daily-ranking">
-            <li v-for="item in desafio.ranking.posicoes" :key="`${item.posicao}-${item.nome}`" :class="{ 'daily-me': item.propria }">
-              <span class="daily-rank-position">{{ item.posicao }}º</span>
-              <span class="daily-rank-name">{{ item.nome }}<small v-if="item.propria">Você</small></span>
-              <strong>{{ item.pontos }} <small>pts</small></strong>
-            </li>
-          </ol>
+          <div class="daily-ranking-tabs" role="tablist" aria-label="Período do ranking">
+            <button id="ranking-geral-tab" type="button" role="tab" aria-controls="ranking-posicoes" :aria-selected="tipoRanking === 'geral'" :class="{ active: tipoRanking === 'geral' }" @click="tipoRanking = 'geral'">Geral</button>
+            <button id="ranking-diario-tab" type="button" role="tab" aria-controls="ranking-posicoes" :aria-selected="tipoRanking === 'diario'" :class="{ active: tipoRanking === 'diario' }" @click="tipoRanking = 'diario'">Hoje</button>
+          </div>
+          <div id="ranking-posicoes" role="tabpanel" :aria-labelledby="tipoRanking === 'geral' ? 'ranking-geral-tab' : 'ranking-diario-tab'">
+            <p class="daily-ranking-description">{{ tipoRanking === 'geral'
+              ? 'Pontos acumulados em todos os desafios da organização.'
+              : `Resultados de ${desafio.tecnologia.toUpperCase()} em ${dataFormatada(desafio.data)}.` }}</p>
+            <p v-if="!rankingExibido?.posicoes.length" class="daily-empty">{{ tipoRanking === 'geral' ? 'Ainda não há alunos no ranking.' : 'Ainda não há resultados avaliados hoje.' }}</p>
+            <ol v-else class="daily-ranking">
+              <li v-for="item in rankingExibido.posicoes" :key="`${item.posicao}-${item.nome}`" :class="{ 'daily-me': item.propria }">
+                <span class="daily-rank-position">{{ item.posicao }}º</span>
+                <span class="daily-rank-name">{{ item.nome }}<small v-if="item.propria">Você</small><small v-else-if="tipoRanking === 'geral' && item.desafiosConcluidos !== undefined">{{ item.desafiosConcluidos }} {{ item.desafiosConcluidos === 1 ? 'desafio' : 'desafios' }}</small></span>
+                <strong>{{ item.pontos }} <small>pts</small></strong>
+              </li>
+            </ol>
+          </div>
         </aside>
       </div>
     </template>
@@ -141,7 +152,11 @@ watch(() => route.params.tecnologia, carregar);
 .daily-bonus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid #dedff0;margin-top:17px}
 .daily-bonus>div{display:flex;flex-direction:column;gap:7px;padding:14px 16px;border-right:1px solid #dedff0}
 .daily-bonus>div:last-child{border-right:0}.daily-bonus span{font-size:.8rem;color:#647089}.daily-bonus strong{font-size:1.2rem;color:#5143cc}
-.daily-ranking-description{color:#66718a;font-size:.87rem;margin:-6px 0 18px}
+.daily-ranking-description{color:#66718a;font-size:.87rem;margin:0 0 18px}
+.daily-ranking-tabs{display:flex;gap:6px;border-bottom:1px solid #e5e7f0;margin:-5px 0 20px}
+.daily-ranking-tabs button{border:0;border-bottom:3px solid transparent;background:transparent;color:#66718a;font:inherit;font-size:.88rem;font-weight:700;padding:10px 16px;cursor:pointer}
+.daily-ranking-tabs button.active{color:#5143c8;border-bottom-color:#5d50d6}
+.daily-ranking-tabs button:focus-visible{outline:3px solid #afa7fa;outline-offset:2px}
 .daily-empty{color:#647089;font-size:.9rem;padding:22px 0;margin:0}
 .daily-ranking{list-style:none;padding:0;margin:0;max-height:450px;overflow:auto}
 .daily-ranking li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 8px;border-bottom:1px solid #edf0f5;font-size:.88rem}

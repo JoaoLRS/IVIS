@@ -7,6 +7,7 @@ import RequisitosSenha from "../componentes/RequisitosSenha.vue";
 import BootstrapCheck from "../componentes/BootstrapCheck.vue";
 import VisualEntrevista from "../componentes/VisualEntrevista.vue";
 import { senhaValida } from "../validacao/senha";
+import { telefoneValido } from "../validacao/telefone";
 
 type PerfilCadastro = "aluno" | "instituicao";
 
@@ -77,6 +78,10 @@ function mensagemErro(erro: unknown) {
 async function enviarCadastro() {
   mensagem.value = "";
   cadastroConcluido.value = false;
+  if (!telefoneValido(telefone.value)) {
+    mensagem.value = "Informe um telefone válido com DDD (fixo ou celular).";
+    return;
+  }
   if (!senhaValida(senha.value)) {
     mensagem.value =
       "A senha ainda não atende a todos os requisitos informados.";
@@ -288,18 +293,20 @@ async function continuarAposCadastro() {
             <label class="form-label" for="telefone-cadastro"
               >Telefone
               <span class="campo-obrigatorio" aria-hidden="true">*</span
-              ><BootstrapCheck v-if="preenchido(telefone)" class="campo-valido"
+              ><BootstrapCheck v-if="telefoneValido(telefone)" class="campo-valido"
             /></label>
             <input
               id="telefone-cadastro"
               v-model="telefone"
               class="form-control"
               type="tel"
+              inputmode="tel"
               autocomplete="tel"
               placeholder="(00) 00000-0000"
               maxlength="30"
               required
             />
+            <small v-if="telefone && !telefoneValido(telefone)" class="text-danger">Informe um telefone com DDD válido.</small>
           </div>
 
           <div>

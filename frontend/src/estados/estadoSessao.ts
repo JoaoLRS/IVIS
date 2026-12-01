@@ -122,6 +122,11 @@ export const useEstadoSessao = defineStore("sessao", () => {
     definirTokenAcesso(null);
   }
 
+  function encerrarSessaoLocal() {
+    limparSessao();
+    restaurada.value = true;
+  }
+
   async function consultarPlano(): Promise<boolean> {
     if (!accessToken.value) return false;
     const resposta = await clienteHttp.get<RespostaPlano>("/v1/conta/plano");
@@ -249,5 +254,6 @@ export const useEstadoSessao = defineStore("sessao", () => {
     restaurar,
     consultarPlano,
     sair,
+    encerrarSessaoLocal,
   };
 });

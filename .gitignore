@@ -1,6 +1,7 @@
 # Dependencies
 node_modules/
 **/node_modules/
+frontend/.npm-cache/
 
 # Frontend build output
 frontend/dist/

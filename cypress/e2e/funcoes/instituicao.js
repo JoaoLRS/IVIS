@@ -62,6 +62,7 @@ export function cadastrarAlunoDaInstituicao() {
     [textos.instituicao.senha, dadosTeste.senha],
     [textos.instituicao.confirmarSenha, dadosTeste.senha],
   ];
+  cy.contains("summary", "Cadastrar novo aluno").click();
   cy.get(seletores.instituicao.formularioAluno).within(() => {
     campos.forEach(([rotulo, valor]) => {
       cy.contains("label", rotulo).find("input").type(valor);
@@ -75,6 +76,18 @@ export function conferirAlunoDaInstituicao() {
   cy.contains("tr", dadosTeste.aluno.email).should("contain", dadosTeste.aluno.nome);
   cy.contains(textos.instituicao.vagasDisponiveis).find("strong")
     .should("have.text", textos.instituicao.vagasLivresAposCadastro);
+}
+
+export function consultarIndicadoresDaInstituicaoNoCaminhoFeliz() {
+  cy.contains("a", "Explore os indicadores da instituição").click();
+  cy.location("pathname").should("eq", "/instituicao/indicadores");
+  cy.contains("h1", "Indicadores da turma").should("be.visible");
+  cy.contains("article", "Participação").find("strong").should("have.text", "0 / 1");
+  cy.contains("article", "Treinos avaliados").find("strong").should("have.text", "0");
+  cy.contains("article", "Desafios avaliados").find("strong").should("have.text", "0");
+  cy.contains("Ainda não há avaliações neste período.").should("be.visible");
+  cy.contains("a", "Voltar à instituição").click();
+  cy.location("pathname").should("eq", rotas.instituicao);
 }
 
 export function removerAlunoDaInstituicao() {

@@ -6,14 +6,14 @@ import { useEstadoSessao } from "../estados/estadoSessao";
 import { clienteHttp } from "../servicos/clienteHttp";
 import VisualEntrevista from "../componentes/VisualEntrevista.vue";
 
-const email = ref("");
+const sessao = useEstadoSessao();
+const email = ref(sessao.conta?.email ?? "");
 const senha = ref("");
 const mostrarSenha = ref(false);
 const rota = useRoute();
 const modoRecuperacao = ref(rota.query.recuperar === "1");
 const mensagem = ref("");
 const processando = ref(false);
-const sessao = useEstadoSessao();
 const roteador = useRouter();
 
 function mensagemErro(erro: unknown) {

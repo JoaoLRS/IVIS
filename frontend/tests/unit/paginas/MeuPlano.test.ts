@@ -61,7 +61,9 @@ describe("página Meu plano", () => {
     vi.mocked(clienteHttp.get)
       .mockRejectedValueOnce(new Error("API indisponível"))
       .mockResolvedValueOnce({ data: { planos: [planoInstitucional] } } as never);
-    const pagina = mount(MeuPlano);
+    const pagina = mount(MeuPlano, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     expect(pagina.get('[role="alert"]').text()).toContain(

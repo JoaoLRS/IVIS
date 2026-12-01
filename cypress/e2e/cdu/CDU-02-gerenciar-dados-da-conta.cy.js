@@ -1,4 +1,4 @@
-import { abrirTrocaDeSenha, informarSenhasDaConta, confirmarTrocaDeSenha, conferirSenhaAlterada } from "../funcoes/acesso-cdu.js";
+import { abrirTrocaDeSenha, solicitarCodigoDaConta, validarCodigoDaConta, informarNovaSenhaDaConta, confirmarTrocaDeSenha, conferirSenhaAlterada } from "../funcoes/acesso-cdu.js";
 import {
   abrirContaDoAlunoVinculado,
   prepararEdicaoDaContaDoAluno,
@@ -7,7 +7,6 @@ import {
   alterarCpfDaContaAluno,
   alterarTelefoneDaContaAluno,
   alterarEnderecoDaContaAluno,
-  conferirInstituicaoDaContaPreservada,
   salvarDadosDaContaEditada,
   conferirContaAlunoAtualizada,
   abrirContaDaInstituicao,
@@ -22,13 +21,27 @@ import {
 } from "../funcoes/conta-cdu.js";
 
 describe("CDU-02 - Gerenciar dados da conta", () => {
-  it("abre a página de senha, altera a credencial e limpa os campos sensíveis", () => {
+  it("abre a recuperação de acesso pela conta", () => {
     abrirTrocaDeSenha();
-    informarSenhasDaConta();
+  });
+  it("solicita um código para alterar a senha", () => {
+    abrirTrocaDeSenha();
+    solicitarCodigoDaConta();
+  });
+  it("valida o código recebido", () => {
+    abrirTrocaDeSenha();
+    solicitarCodigoDaConta();
+    validarCodigoDaConta();
+  });
+  it("redefine a senha e exige novo login", () => {
+    abrirTrocaDeSenha();
+    solicitarCodigoDaConta();
+    validarCodigoDaConta();
+    informarNovaSenhaDaConta();
     confirmarTrocaDeSenha();
     conferirSenhaAlterada();
   });
-  it("edita os dados pessoais do aluno e preserva o código da instituição", () => {
+  it("edita os dados pessoais do aluno sem exibir código interno da instituição", () => {
     abrirContaDoAlunoVinculado();
     prepararEdicaoDaContaDoAluno();
     alterarNomeDaContaAluno();
@@ -36,7 +49,6 @@ describe("CDU-02 - Gerenciar dados da conta", () => {
     alterarCpfDaContaAluno();
     alterarTelefoneDaContaAluno();
     alterarEnderecoDaContaAluno();
-    conferirInstituicaoDaContaPreservada();
     salvarDadosDaContaEditada();
     conferirContaAlunoAtualizada();
   });

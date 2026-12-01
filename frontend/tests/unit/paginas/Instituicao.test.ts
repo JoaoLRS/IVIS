@@ -22,6 +22,7 @@ const aluno = {
   id: "vinculo-1", contratoId: "contrato-1", contaAlunoId: "aluno-1",
   nomeAluno: "Ana", emailAluno: "ana@ivis.test", vinculadoEm: "2026-11-01T00:00:00Z",
 };
+const linkSimulado = { props: ["to"], template: "<a :href='to'><slot /></a>" };
 
 describe("página Instituicao", () => {
   beforeEach(() => {
@@ -39,14 +40,16 @@ describe("página Instituicao", () => {
     vi.mocked(vincularAluno).mockResolvedValue({
       vinculo: novoAluno, capacidade: { ...capacidade, vagasUtilizadas: 2, vagasDisponiveis: 0 },
     });
-    const pagina = mount(Instituicao);
+    const pagina = mount(Instituicao, { global: { stubs: { RouterLink: linkSimulado } } });
     await flushPromises();
+    await pagina.findAll(".institution-option")[0]!.get("summary").trigger("click");
     await pagina.get("#email-aluno").setValue("  bia@ivis.test  ");
     await pagina.get(".institution-add-form").trigger("submit");
     await flushPromises();
 
     expect(vincularAluno).toHaveBeenCalledWith("bia@ivis.test", "contrato-1", "csrf-1");
     expect(pagina.text()).toContain("Bia");
+    expect(pagina.get('a[href="/instituicao/alunos/vinculo-2"]').text()).toContain("Bia");
     expect(pagina.text()).toContain("2 de 2 vagas ocupadas");
     expect(pagina.get(".institution-add-form button").attributes("disabled")).toBeDefined();
   });
@@ -55,8 +58,9 @@ describe("página Instituicao", () => {
     vi.mocked(vincularAluno).mockRejectedValue({
       response: { data: { mensagem: "Vagas esgotadas" } },
     });
-    const pagina = mount(Instituicao);
+    const pagina = mount(Instituicao, { global: { stubs: { RouterLink: linkSimulado } } });
     await flushPromises();
+    await pagina.findAll(".institution-option")[0]!.get("summary").trigger("click");
     await pagina.get("#email-aluno").setValue("bia@ivis.test");
     await pagina.get(".institution-add-form").trigger("submit");
     await flushPromises();
@@ -69,7 +73,7 @@ describe("página Instituicao", () => {
     vi.mocked(listarCapacidadeInstituicao).mockResolvedValue([
       { ...capacidade, quantidadeVagas: null, vagasDisponiveis: null },
     ]);
-    const pagina = mount(Instituicao);
+    const pagina = mount(Instituicao, { global: { stubs: { RouterLink: linkSimulado } } });
     await flushPromises();
 
     expect(pagina.text()).toContain("Ilimitadas");

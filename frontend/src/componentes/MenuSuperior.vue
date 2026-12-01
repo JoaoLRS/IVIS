@@ -28,13 +28,17 @@ const grupos: { rotulo: string; links: LinkMenu[] }[] = [
       { rota: "vagas", rotulo: "Vagas de interesse", icone: BriefcaseBusiness },
       { rota: "habilidades", rotulo: "Minhas habilidades", icone: Code2 },
       { rota: "historico", rotulo: "Histórico", icone: Activity },
+      { rota: "meu-desempenho", rotulo: "Meu desempenho", icone: Activity },
     ],
   },
 ];
 const gruposInstituicao: { rotulo: string; links: LinkMenu[] }[] = [
   {
     rotulo: "Gestão institucional",
-    links: [{ rota: "instituicao", rotulo: "Gerenciar alunos" }],
+    links: [
+      { rota: "instituicao", rotulo: "Gerenciar alunos" },
+      { rota: "instituicao/indicadores", rotulo: "Indicadores da turma" },
+    ],
   },
 ];
 
@@ -154,7 +158,7 @@ onBeforeUnmount(() =>
         <RouterLink to="/meu-plano" @click="emit('fechar')"
           >Meu plano</RouterLink
         >
-        <RouterLink to="/alterar-senha" @click="emit('fechar')"
+        <RouterLink to="/login?recuperar=1" @click="emit('fechar')"
           >Alterar senha</RouterLink
         >
         <button type="button" @click="sair">Sair</button>
@@ -169,7 +173,7 @@ onBeforeUnmount(() =>
         <div class="top-menu-profile-options">
           <RouterLink to="/conta" @click="fecharMenus">Meus dados</RouterLink>
           <RouterLink to="/meu-plano" @click="fecharMenus">Meu plano</RouterLink>
-          <RouterLink to="/alterar-senha" @click="fecharMenus">Alterar senha</RouterLink>
+          <RouterLink to="/login?recuperar=1" @click="fecharMenus">Alterar senha</RouterLink>
         </div>
       </details>
       <button class="top-menu-logout" type="button" @click="sair">

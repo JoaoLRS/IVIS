@@ -246,6 +246,9 @@ try {
 
     Install-NpmPackage -Directory $root
     Install-NpmPackage -Directory (Join-Path $root 'frontend')
+    if (-not (Test-Path -LiteralPath (Join-Path $root 'frontend\node_modules\echarts\package.json') -PathType Leaf)) {
+        throw 'Apache ECharts nao foi instalado no frontend. Confira frontend/package.json e package-lock.json.'
+    }
     Install-NpmPackage -Directory (Join-Path $root 'cypress\e2e')
     Install-PythonPackages
     Install-BackendDependencies -JdkHome $jdkHome

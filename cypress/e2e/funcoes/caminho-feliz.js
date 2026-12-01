@@ -232,6 +232,8 @@ export function abrirEdicaoDosDadosDaConta() {
 export function conferirTelaDeEdicaoDosDadosDoAluno() {
   cy.location("pathname").should("eq", rotas.conta);
   cy.contains("h1", textos.conta.tituloAluno).should("be.visible");
+  cy.contains("h2", "Informações pessoais").should("be.visible");
+  cy.get(seletores.conta.telefone).should("be.visible");
 }
 
 export function alterarTelefoneDoAluno(telefone) {
@@ -399,6 +401,8 @@ export function conferirPerguntaDaIa(numero) {
   cy.get(seletores.treino.mensagem).last().find("p").should(($pergunta) => {
     expect($pergunta.text().trim()).not.to.be.empty;
   });
+  cy.get(seletores.treino.resposta).should("have.attr", "maxlength", "4000");
+  cy.get(seletores.treino.contadorCaracteres).should("contain", "4000 caracteres restantes");
 }
 
 export function responderPerguntaDaIa() {
@@ -439,6 +443,8 @@ export function conferirTreinoProntoParaFinalizar() {
 export function finalizarTreino() {
   cy.intercept("POST", "**/api/v1/treinos/*/concluir").as("concluirTreinoReal");
   cy.contains(seletores.treino.finalizar, textos.treino.finalizar).click();
+  cy.get('[role="status"].global-loading-overlay').should("be.visible")
+    .and("contain", "Avaliando a sua").and("contain", "entrevista");
   cy.wait("@concluirTreinoReal", { responseTimeout: 650000 }).then(({ response }) => {
     expect(response?.statusCode, "status da conclusão do treino no backend").to.eq(200);
   });

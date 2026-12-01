@@ -577,6 +577,7 @@ export function prepararCadastroEVinculoInstitucional() {
 
 export function abrirGestaoInstitucional() {
   cy.visit(rotas.instituicao);
+  cy.contains("summary", "Cadastrar novo aluno").click();
 }
 
 export function informarNomeDoAlunoInstitucional() {
@@ -763,6 +764,7 @@ export function prepararVinculoDeAlunoJaVinculado() {
 
 export function abrirGestaoParaVinculoExistente() {
   cy.visit(rotas.instituicao);
+  cy.contains("summary", "Vincular uma conta existente").click();
   cy.contains(textos.instituicao.vagasDisponiveis)
     .parent()
     .should("contain", valoresCdu.capacidadeInstitucionalVazia.disponivel);

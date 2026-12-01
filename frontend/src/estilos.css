@@ -524,14 +524,6 @@ body {
   color: #42a678;
 }
 
-.hero-star {
-  position: absolute;
-  color: #d3ccff;
-  font-size: 21px;
-  left: 29%;
-  top: 56px;
-}
-
 .stat-card,
 .card {
   border-color: #edeef3;

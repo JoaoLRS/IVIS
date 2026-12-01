@@ -41,4 +41,14 @@ public final class ContratoInstitucionalResposta {
 
     public record CadastroAlunoResposta(ContaResposta aluno, CriacaoVinculoResposta vinculacao) {
     }
+
+    public record AtualizacaoAlunoRequisicao(
+            @NotBlank @Size(max = 160) String nome,
+            @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Size(min = 11, max = 18) String cpf,
+            @NotBlank @Size(max = 30) String telefone,
+            @NotBlank @Size(max = 500) String endereco,
+            @Size(min = 8, max = 128)
+            @Pattern(regexp = PoliticaSenha.EXPRESSAO, message = PoliticaSenha.MENSAGEM) String novaSenha) {
+    }
 }

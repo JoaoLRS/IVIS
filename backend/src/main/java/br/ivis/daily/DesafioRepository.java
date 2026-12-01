@@ -25,6 +25,8 @@ public class DesafioRepository {
             Integer pontos, String feedback, String criterios, String versaoModelo,
             String versaoPrompt, Problema problema) { }
     public record Posicao(int posicao, String nome, int pontos, boolean propria) { }
+    public record PosicaoGeral(int posicao, String nome, long pontos,
+            int desafiosConcluidos, boolean propria) { }
     public record Historico(UUID tentativaId, LocalDate data, String tecnologia,
             String titulo, String situacao, Integer pontos) { }
 
@@ -203,6 +205,35 @@ public class DesafioRepository {
                 """, (rs, n) -> new Posicao(rs.getInt("posicao"), rs.getString("nome"),
                         rs.getInt("pontos"), aluno.equals(rs.getObject("codigo_objeto_perfis_aluno", UUID.class))),
                 instituicao, data, tecnologia, aluno);
+    }
+
+    public List<PosicaoGeral> rankingGeral(UUID instituicao, UUID aluno) {
+        return db.query("""
+                with membros as (
+                  select distinct p.objeto, p.nome from perfis_aluno p
+                  join vinculos_institucionais v on v.codigo_objeto_perfis_aluno=p.objeto
+                  join contratos c on c.objeto=v.codigo_objeto_contratos
+                  where c.codigo_objeto_contas=? and v.situacao='ATIVO'
+                    and v.desvinculado_em is null and c.situacao='ATIVO'
+                    and c.encerrado_em is null and (c.expira_em is null or c.expira_em>now())
+                ), totais as (
+                  select m.objeto,m.nome,coalesce(sum(t.pontos),0)::bigint pontos,
+                    count(t.objeto)::integer desafios_concluidos
+                  from membros m left join tentativas_desafio t
+                    on t.codigo_objeto_perfis_aluno=m.objeto
+                    and t.codigo_objeto_contas_instituicao=? and t.situacao='CONCLUIDO'
+                  group by m.objeto,m.nome
+                ), classificados as (
+                  select rank() over (order by pontos desc)::integer posicao,
+                    row_number() over (order by pontos desc,nome,objeto)::integer ordem,
+                    objeto,nome,pontos,desafios_concluidos from totais
+                )
+                select posicao,nome,pontos,desafios_concluidos,objeto from classificados
+                where ordem<=100 or objeto=? order by ordem
+                """, (rs, n) -> new PosicaoGeral(rs.getInt("posicao"), rs.getString("nome"),
+                        rs.getLong("pontos"), rs.getInt("desafios_concluidos"),
+                        aluno.equals(rs.getObject("objeto", UUID.class))),
+                instituicao, instituicao, aluno);
     }
 
     public List<Historico> historico(UUID aluno) {

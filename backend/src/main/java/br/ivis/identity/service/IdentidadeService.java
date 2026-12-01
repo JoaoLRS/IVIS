@@ -84,6 +84,7 @@ public class IdentidadeService {
         validarEmailDisponivel(email);
         String cpf = normalizarDocumento(requisicao.cpf(), "cpf", 11);
         validarCpfDisponivel(cpf, null);
+        String telefone = validarTelefone(requisicao.telefone());
         Instant agora = Instant.now();
         UUID id = UUID.randomUUID();
         ContaModel conta = new ContaModel(id, "ALUNO", requisicao.email().trim(), email,
@@ -91,7 +92,7 @@ public class IdentidadeService {
         try {
             contas.saveAndFlush(conta);
             perfisAlunos.saveAndFlush(new PerfilAlunoModel(id, requisicao.nome().trim(), cpf,
-                    requisicao.telefone().trim(), requisicao.endereco().trim(), null, agora));
+                    telefone, requisicao.endereco().trim(), null, agora));
             return resumoConta(conta);
         } catch (DataIntegrityViolationException excecao) {
             throw traduzirIntegridade(excecao);
@@ -104,6 +105,7 @@ public class IdentidadeService {
         validarEmailDisponivel(email);
         String cnpj = normalizarDocumento(requisicao.cnpj(), "cnpj", 14);
         validarCnpjDisponivel(cnpj, null);
+        String telefone = validarTelefone(requisicao.telefone());
         Instant agora = Instant.now();
         UUID id = UUID.randomUUID();
         ContaModel conta = new ContaModel(id, "INSTITUICAO", requisicao.email().trim(), email,
@@ -111,7 +113,7 @@ public class IdentidadeService {
         try {
             contas.saveAndFlush(conta);
             perfisInstituicoes.saveAndFlush(new PerfilInstituicaoModel(id, requisicao.nomeInstituicao().trim(),
-                    requisicao.nomeResponsavel().trim(), cnpj, requisicao.telefone().trim(),
+                    requisicao.nomeResponsavel().trim(), cnpj, telefone,
                     requisicao.endereco().trim(), agora));
             return resumoConta(conta);
         } catch (DataIntegrityViolationException excecao) {
@@ -175,7 +177,7 @@ public class IdentidadeService {
                 validarCpfDisponivel(cpf, perfil.getCpf());
             }
             String telefone = requisicao.telefone() == null ? perfil.getTelefone()
-                    : validarTextoObrigatorio(requisicao.telefone(), "telefone", "O telefone não pode ficar vazio.");
+                    : validarTelefone(requisicao.telefone());
             String endereco = requisicao.endereco() == null ? perfil.getEndereco()
                     : validarTextoObrigatorio(requisicao.endereco(), "endereco", "O endereço não pode ficar vazio.");
             perfil.atualizarDados(nome, cpf, telefone, endereco, agora);
@@ -202,7 +204,7 @@ public class IdentidadeService {
                 validarCnpjDisponivel(cnpj, perfil.getCnpj());
             }
             String telefone = requisicao.telefone() == null ? perfil.getTelefone()
-                    : validarTextoObrigatorio(requisicao.telefone(), "telefone", "O telefone não pode ficar vazio.");
+                    : validarTelefone(requisicao.telefone());
             String endereco = requisicao.endereco() == null ? perfil.getEndereco()
                     : validarTextoObrigatorio(requisicao.endereco(), "endereco", "O endereço não pode ficar vazio.");
             perfil.atualizarDados(nomeInstituicao, nomeResponsavel, cnpj, telefone, endereco, agora);
@@ -229,6 +231,17 @@ public class IdentidadeService {
         }
         conta.atualizarSenha(codificadorSenha.encode(requisicao.novaSenha()), Instant.now());
         sessoes.revogarTodasDaConta(contaId, Instant.now());
+    }
+
+    @Transactional
+    public void definirSenhaAlunoVinculado(UUID contaId, String novaSenha) {
+        ContaModel conta = contas.buscarPorIdParaAtualizacao(contaId)
+                .filter(ContaModel::estaAtiva)
+                .filter(item -> "ALUNO".equals(item.getTipoConta()))
+                .orElseThrow(IdentidadeService::sessaoInvalida);
+        Instant agora = Instant.now();
+        conta.atualizarSenha(codificadorSenha.encode(novaSenha), agora);
+        sessoes.revogarTodasDaConta(contaId, agora);
     }
 
     @Transactional
@@ -295,6 +308,7 @@ public class IdentidadeService {
                         .issuedAt(agora)
                         .expiresAt(expiraAccess)
                         .id(UUID.randomUUID().toString())
+                        .claim("sid", sessao.getId().toString())
                         .claim("tipo_conta", conta.getTipoConta())
                         .build()))
                 .getTokenValue();
@@ -351,6 +365,19 @@ public class IdentidadeService {
         String texto = valor == null ? "" : valor.trim();
         if (texto.isBlank()) {
             throw dadosContaInvalidos(campo, mensagem);
+        }
+        return texto;
+    }
+
+    private static String validarTelefone(String valor) {
+        String texto = valor == null ? "" : valor.trim();
+        if (!texto.matches("[+()0-9 .-]+")) {
+            throw dadosContaInvalidos("telefone", "Informe um telefone válido com DDD (fixo ou celular).");
+        }
+        String digitos = texto.replaceAll("[^0-9]", "");
+        if (digitos.length() > 11 && digitos.startsWith("55")) digitos = digitos.substring(2);
+        if (!digitos.matches("[1-9][0-9]([2-5][0-9]{7}|9[0-9]{8})")) {
+            throw dadosContaInvalidos("telefone", "Informe um telefone válido com DDD (fixo ou celular).");
         }
         return texto;
     }

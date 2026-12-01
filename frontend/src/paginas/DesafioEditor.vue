@@ -148,7 +148,7 @@ onBeforeUnmount(() => {
             <p>{{ item.justificativa }}</p>
           </article>
         </div>
-        <RouterLink class="challenge-return" :to="`/desafios/${tentativa.tecnologia}`">Ver ranking de hoje →</RouterLink>
+        <RouterLink class="challenge-return" :to="`/desafios/${tentativa.tecnologia}?ranking=hoje`">Ver ranking de hoje →</RouterLink>
       </section>
       <div class="challenge-grid" :class="{ 'challenge-grid-complete': tentativa.situacao === 'CONCLUIDO' }">
         <section class="challenge-panel challenge-statement">
