@@ -1,0 +1,417 @@
+/* RM-04: paleta do tema escuro. O seletor no elemento raiz também alcança
+   estilos locais dos componentes carregados por rota. */
+:root[data-theme="escuro"] {
+  --ivis-purple: #a99aff;
+  --ivis-border: #35415d;
+  --ivis-muted: #b5c0d8;
+  --ivis-text-secondary: #b5c0d8;
+  --ivis-text-subtle: #a4b0cc;
+  --bs-primary: #a99aff;
+  --bs-primary-rgb: 169, 154, 255;
+  --bs-body-bg: #0d1324;
+  --bs-body-color: #edf1fb;
+  --bs-secondary-color: #b5c0d8;
+  --bs-tertiary-color: #a4b0cc;
+  --bs-border-color: #35415d;
+  --bs-emphasis-color: #f2f5ff;
+  --bs-tertiary-bg: #1c2740;
+  --bs-secondary-bg: #172139;
+  color: #edf1fb;
+  background: #0d1324;
+}
+
+:root[data-theme="escuro"] body,
+:root[data-theme="escuro"] .app-shell,
+:root[data-theme="escuro"] .main-area,
+:root[data-theme="escuro"] .page-content,
+:root[data-theme="escuro"] .public-app,
+:root[data-theme="escuro"] .public-home,
+:root[data-theme="escuro"] .plans-page,
+:root[data-theme="escuro"] .checkout-page {
+  color: #edf1fb;
+  background: #0d1324;
+}
+
+/* O cabeçalho permanece escuro nos dois temas; somente os menus suspensos mudam. */
+:root[data-theme="escuro"] .app-sidebar.app-top-menu {
+  background: #0b1023;
+}
+
+:root[data-theme="escuro"] .topbar,
+:root[data-theme="escuro"] .app-top-menu .nav-section-links,
+:root[data-theme="escuro"] .top-menu-profile-options,
+:root[data-theme="escuro"] .ivis-modal-layer .modal-content,
+:root[data-theme="escuro"] .modal-content {
+  background: #172139 !important;
+  border-color: #35415d !important;
+  color: #edf1fb;
+}
+
+:root[data-theme="escuro"] .breadcrumb-line,
+:root[data-theme="escuro"] .breadcrumb-line strong,
+:root[data-theme="escuro"] .breadcrumb-home,
+:root[data-theme="escuro"] .topbar .mobile-menu,
+:root[data-theme="escuro"] .top-menu-profile .top-menu-profile-options a,
+:root[data-theme="escuro"] .app-top-menu .nav-section-links .sidebar-link,
+:root[data-theme="escuro"] .app-top-menu .nav-section-links .institution-menu-link {
+  color: #d9e1f6 !important;
+}
+
+:root[data-theme="escuro"] .top-menu-profile .top-menu-profile-options a:hover,
+:root[data-theme="escuro"] .app-top-menu .nav-section-links .institution-menu-link:hover,
+:root[data-theme="escuro"] .app-top-menu .nav-section-links .sidebar-link:hover,
+:root[data-theme="escuro"] .app-top-menu .nav-section-links .sidebar-link.active {
+  background: #263351 !important;
+  color: #c2b8ff !important;
+}
+
+:root[data-theme="escuro"] .topbar .search-field :is(.input-group-text, .form-control),
+:root[data-theme="escuro"] .topbar .search-shortcut {
+  background: #101a2f !important;
+  border-color: #51617f !important;
+  color: #d9e1f6 !important;
+}
+
+/* O controle aparece antes de Minha conta e continua acessível por teclado. */
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #e2e5f5;
+  font: 600 13px system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.theme-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.theme-switch-track {
+  display: inline-flex;
+  align-items: center;
+  width: 36px;
+  height: 21px;
+  padding: 3px;
+  border: 1px solid #8b96b4;
+  border-radius: 999px;
+  background: #4b5674;
+  transition: background .18s ease;
+}
+
+.theme-switch-track::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .18s ease;
+}
+
+.theme-switch input:checked + .theme-switch-track {
+  background: #a99aff;
+  border-color: #c2b8ff;
+}
+
+.theme-switch input:checked + .theme-switch-track::before {
+  transform: translateX(15px);
+  background: #12152e;
+}
+
+.theme-switch input:focus-visible + .theme-switch-track {
+  outline: 2px solid #c5f477;
+  outline-offset: 3px;
+}
+
+@media (max-width: 991.98px) {
+  .theme-switch-mobile {
+    padding: 10px 12px;
+  }
+  .theme-switch-mobile .theme-switch-track {
+    margin-left: auto;
+  }
+}
+
+/* Superfícies da área logada: branco no tema claro, ardósia no escuro. */
+:root[data-theme="escuro"] body .page-content :is(
+  .card, .job-card, .skill-card, .training-setup, .context-card,
+  .vacancy-option, .training-question-option, .interview-top,
+  .interview-card, .interview-aside, .chat-panel, .chat-composer,
+  .tip-card, .history-stat, .history-list-row, .feedback-score-panel,
+  .feedback-summary-panel, .feedback-answer-card, .feedback-answer-list article,
+  .feedback-reference-answer, .account-edit-card, .account-security-card,
+  .daily-home-card, .progress-card, .home-action-card, .step-card,
+  .latest-training-card, .home-empty-state, .profile-empty-state, .how-it-works,
+  .institution-admin, .institution-stats article, .institution-card,
+  .institution-insights, .institution-option, .institution-add-form,
+  .institution-register-form, .student-card, .performance-metrics article,
+  .performance-chart-card, .performance-empty, .plan-access-card,
+  .plan-message-card, .challenge-panel, .challenge-criteria article,
+  .history-summary, .history-list, .history-message, .history-empty,
+  .cohort-filter, .goals-create, .goal-card, .goals-empty
+) {
+  background: #172139 !important;
+  border-color: #35415d !important;
+  color: #edf1fb !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .skill-level, .skill-alert, .training-question-count, .context-empty,
+  .chat-thread, .chat-message > div, .feedback-summary-group,
+  .feedback-summary-empty, .feedback-confidence, .institution-register-form,
+  .challenge-statement pre, .challenge-metrics div, .challenge-pending,
+  .daily-me, .goals-create-copy, .goal-card-finished
+) {
+  background: #1e2b46 !important;
+  border-color: #3b4b6b !important;
+  color: #edf1fb !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .chat-message-current > div, .user-message > div
+) {
+  background: #1a4439 !important;
+  border-color: #39725f !important;
+}
+
+:root[data-theme="escuro"] body .page-content .feedback-score-panel .score-ring::before {
+  background: #172139 !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .page-heading, .account-page, .account-heading, .institution-page,
+  .institution-heading, .my-plan-page, .plan-page-heading, .history-wrap,
+  .history-head, .challenge-wrap, .challenge-head, .goals-page,
+  .goals-heading, .indicators-page, .indicators-heading, .performance-panel,
+  .daily-wrap, .daily-hero, .daily-panel
+) {
+  color: #edf1fb !important;
+  border-color: #35415d !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  h1, h2, h3, h4, .panel-title, .skill-title,
+  strong,
+  .row-copy strong, .student-cell strong, .challenge-total strong,
+  .history-score, .history-result strong, .daily-score strong
+) {
+  color: #f3f5ff !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(p, small, label, th, td) {
+  color: #b5c0d8 !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .home-section-kicker, .eyebrow, .institution-kicker,
+  .account-heading span, .plan-page-heading > span,
+  .history-head > div:first-child > span, .challenge-head span,
+  .goals-eyebrow, .goal-state, .daily-home-copy small,
+  .institution-insights div span, .plan-access-label
+) {
+  color: #b9adff !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .progress-icon, .home-action-icon, .daily-home-icon, .profile-empty-icon,
+  .step-icon, .skill-icon, .stat-icon, .context-card-icon
+) {
+  background: #302b5d !important;
+  color: #c5bcff !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .page-heading p, .institution-heading p, .institution-card header p,
+  .institution-register-heading p, .institution-management-heading p,
+  .account-heading p, .account-security-card p, .plan-page-heading p,
+  .history-head p, .history-date, .challenge-tip, .challenge-feedback,
+  .challenge-criteria p, .daily-hero-copy > p, .daily-ranking-description,
+  .daily-empty, .daily-summary-note, .goals-heading p, .goals-explanation,
+  .goals-create-copy p, .goal-card-head small, .goal-card-foot,
+  .indicators-heading p, .performance-metrics span,
+  .performance-metrics small, .chart-heading p, .chart-summary,
+  .single-skill-name, .single-skill-scale, .skill-summary li,
+  .home-action-copy small, .daily-home-copy > span,
+  .progress-label, .stat-detail, .text-secondary, .text-muted
+) {
+  color: #b5c0d8 !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .institution-stats strong, .institution-card h2,
+  .institution-register-heading h3, .institution-option summary,
+  .account-form h2, .account-security-card h2,
+  .plan-access-header h2, .plan-message-card h2,
+  .chart-summary strong, .single-skill strong, .skill-summary strong,
+  .home-action-copy strong, .daily-home-copy strong,
+  .challenge-metrics strong
+) {
+  color: #f3f5ff !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  a:not(.home-hero-cta):not(.daily-primary), .institution-student-link,
+  .plan-back, .history-back, .challenge-back, .goals-back
+) {
+  color: #b9adff;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .form-control, .form-select, input:not([type="radio"]):not([type="checkbox"]),
+  select, textarea, .answer-input, .challenge-work textarea,
+  .institution-page input:not([type="radio"]):not([type="checkbox"]),
+  .student-form input, .performance-filter input,
+  .goals-form input, .goals-form select
+) {
+  background: #101a2f !important;
+  color: #f3f5ff !important;
+  border-color: #51617f !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(input, textarea)::placeholder {
+  color: #aab6d1 !important;
+  opacity: 1;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .btn-outline-secondary, .btn-outline-primary, .institution-refresh,
+  .institution-remove, .challenge-pending button, .checkout-retry
+) {
+  color: #c2b8ff !important;
+  background: #1b2943 !important;
+  border-color: #51617f !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .table, .table th, .table td, .institution-card th,
+  .institution-card td, .history-item, .history-list-heading,
+  .challenge-head, .account-heading, .plan-page-heading,
+  .performance-chart-card > .chart-summary, .skill-summary
+) {
+  border-color: #35415d !important;
+  color: #edf1fb;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .table thead th, .institution-card th
+) {
+  background: #1e2b46 !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .history-item, .institution-card td, .institution-card th,
+  .performance-filter label, .institution-register-grid label
+) {
+  color: #d9e1f6 !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .history-item:hover, .home-action-card:hover, .daily-home-card:hover,
+  .institution-insights:hover, .context-card-selected,
+  .vacancy-option-selected, .training-question-option-selected,
+  .skill-chip-selected
+) {
+  background: #243252 !important;
+  border-color: #8f80e5 !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .single-skill-track, .goal-track, .challenge-criterion-track,
+  .progress, .question-progress .progress
+) {
+  background: #34405d !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .institution-alert.error, .challenge-error, .daily-error,
+  .goals-error, .performance-error
+) {
+  background: #422532 !important;
+  border-color: #9f5366 !important;
+  color: #ffd2d9 !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .institution-alert.success, .goals-success
+) {
+  background: #17382e !important;
+  border-color: #3d8a6e !important;
+  color: #b7f4d4 !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .institution-alert.error, .challenge-error, .daily-error,
+  .goals-error, .performance-error
+) :is(p, strong, small) {
+  color: #ffd2d9 !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .institution-alert.success, .goals-success
+) :is(p, strong, small) {
+  color: #b7f4d4 !important;
+}
+
+:root[data-theme="escuro"] body .page-content .goal-state.achieved {
+  color: #74e2ad !important;
+}
+
+:root[data-theme="escuro"] body .page-content .home-hero :is(h1, p, strong, small, span) {
+  color: #f3f5ff !important;
+}
+
+:root[data-theme="escuro"] body .page-content .home-hero .home-hero-kicker {
+  color: #b8afff !important;
+}
+
+:root[data-theme="escuro"] body .page-content .home-hero-cta {
+  color: #111b30 !important;
+}
+
+/* Páginas públicas de compra e apresentação também acompanham a preferência. */
+:root[data-theme="escuro"] body :is(
+  .public-nav, .public-benefits, .public-benefit-card, .public-audience,
+  .public-footer, .public-mini-card, .plan-card, .plans-footer,
+  .plans-simulation-panel, .plans-simulation-icon, .plan-status,
+  .plan-message-icon,
+  .checkout-form-card, .checkout-summary, .checkout-simulation-notice,
+  .checkout-scenario, .checkout-state, .checkout-email-fallback
+) {
+  background: #172139 !important;
+  border-color: #35415d !important;
+  color: #edf1fb !important;
+}
+
+:root[data-theme="escuro"] body :is(
+  .public-benefits, .public-audience, .plans-page, .checkout-page
+) :is(h1, h2, h3, strong) {
+  color: #f3f5ff !important;
+}
+
+:root[data-theme="escuro"] body .checkout-scenario-active {
+  border-color: #a99aff !important;
+  background: #263351 !important;
+}
+
+:root[data-theme="escuro"] body :is(
+  .public-benefits, .public-audience, .plans-page, .checkout-page
+) :is(p, small, li) {
+  color: #b5c0d8 !important;
+}
+
+:root[data-theme="escuro"] body :is(.plans-page, .checkout-page) :is(input, select) {
+  background: #101a2f !important;
+  border-color: #51617f !important;
+  color: #f3f5ff !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch-track,
+  .theme-switch-track::before {
+    transition: none;
+  }
+}

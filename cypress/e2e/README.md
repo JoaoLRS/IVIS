@@ -41,6 +41,7 @@ da entrevista de cinco perguntas tem seu próprio `it`.
 Os requisitos de melhoria concluídos têm um CDU e um spec por requisito: RM-01/CDU-23,
 RM-02/CDU-24, RM-03/CDU-25, RM-05/CDU-26, RM-07/CDU-21 e RM-09/CDU-22.
 O RM-08 usa o CDU-27 para metas por habilidade.
+O RM-04 usa o CDU-28 para a preferência de tema claro ou escuro.
 As funções reutilizáveis das melhorias de entrevista ficam em
 `funcoes/requisitos-entrevista.js`. Nenhum spec contém comandos `cy`.
 

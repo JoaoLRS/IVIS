@@ -236,6 +236,8 @@ Depois de entrar, abra **Meu plano** no menu para consultar a modalidade, valida
 
 ## 6. Usar a área do aluno
 
+Use o switch **Tema escuro**, antes de **Minha conta** no cabeçalho, para alternar entre os temas claro e escuro. No celular, o switch aparece no menu. A escolha é lembrada neste navegador após recarregar a página.
+
 O menu lateral reúne **Meus treinos**, **Vagas de interesse**, **Minhas habilidades**, **Metas por habilidade**, **Histórico**, **Meu plano** e os dados da conta.
 
 ### Cadastrar habilidades

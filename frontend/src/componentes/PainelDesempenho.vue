@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import type { EChartsOption } from "echarts";
 import GraficoECharts from "./GraficoECharts.vue";
 import type { FiltroIndicadores, PainelIndicadores } from "../servicos/indicadores";
+import { temaEscuro } from "../estados/tema";
 
 const props = defineProps<{
   carregar: (filtro: FiltroIndicadores) => Promise<PainelIndicadores>;
@@ -47,28 +48,36 @@ watch(() => props.carregar, atualizar);
 const temResultados = computed(() => !!painel.value && painel.value.treinos + painel.value.desafios > 0);
 const diasComAtividade = computed(() => painel.value?.atividade.filter((dia) => dia.treinos + dia.desafios > 0).length ?? 0);
 const alturaHabilidades = computed(() => `${Math.max(320, (painel.value?.habilidades.length ?? 0) * 44 + 80)}px`);
+const corEixo = computed(() => temaEscuro.value ? "#b5c0d8" : "#66718b");
+const corTexto = computed(() => temaEscuro.value ? "#edf1fb" : "#42506c");
+const corGrade = computed(() => temaEscuro.value ? "#35415d" : "#e4e8f1");
 const graficoAtividade = computed<EChartsOption>(() => ({
-  color: ["#6654da", "#2b9c72"],
-  tooltip: { trigger: "axis" },
-  legend: { bottom: 0, textStyle: { color: "#42506c" } },
+  color: temaEscuro.value ? ["#a99aff", "#55c99d"] : ["#6654da", "#2b9c72"],
+  tooltip: { trigger: "axis", backgroundColor: temaEscuro.value ? "#243252" : "#fff",
+    borderColor: corGrade.value, textStyle: { color: corTexto.value } },
+  legend: { bottom: 0, textStyle: { color: corTexto.value } },
   grid: { left: 40, right: 16, top: 20, bottom: 48 },
   xAxis: { type: "category", data: painel.value?.atividade.map((item) => item.data) ?? [], axisLabel: {
-    color: "#66718b", formatter: (valor: string) => `${valor.slice(8, 10)}/${valor.slice(5, 7)}`,
-  } },
-  yAxis: { type: "value", minInterval: 1, axisLabel: { color: "#66718b" } },
+    color: corEixo.value, formatter: (valor: string) => `${valor.slice(8, 10)}/${valor.slice(5, 7)}`,
+  }, axisLine: { lineStyle: { color: corGrade.value } } },
+  yAxis: { type: "value", minInterval: 1, axisLabel: { color: corEixo.value },
+    splitLine: { lineStyle: { color: corGrade.value } } },
   series: [
     { type: "bar", name: "Treinos", data: painel.value?.atividade.map((item) => item.treinos) ?? [] },
     { type: "bar", name: "Desafios", data: painel.value?.atividade.map((item) => item.desafios) ?? [] },
   ],
 }));
 const graficoHabilidades = computed<EChartsOption>(() => ({
-  color: ["#6654da"],
-  tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+  color: [temaEscuro.value ? "#a99aff" : "#6654da"],
+  tooltip: { trigger: "axis", axisPointer: { type: "shadow" },
+    backgroundColor: temaEscuro.value ? "#243252" : "#fff",
+    borderColor: corGrade.value, textStyle: { color: corTexto.value } },
   grid: { left: 120, right: 64, top: 12, bottom: 20 },
-  xAxis: { type: "value", min: 0, max: 100, axisLabel: { formatter: "{value}%", color: "#66718b" } },
-  yAxis: { type: "category", inverse: true, data: painel.value?.habilidades.map((item) => item.nome) ?? [], axisLabel: { color: "#42506c", width: 100, overflow: "truncate" } },
+  xAxis: { type: "value", min: 0, max: 100, axisLabel: { formatter: "{value}%", color: corEixo.value },
+    splitLine: { lineStyle: { color: corGrade.value } } },
+  yAxis: { type: "category", inverse: true, data: painel.value?.habilidades.map((item) => item.nome) ?? [], axisLabel: { color: corTexto.value, width: 100, overflow: "truncate" } },
   series: [{ type: "bar", data: painel.value?.habilidades.map((item) => item.media) ?? [],
-    barMaxWidth: 24, label: { show: true, position: "right", formatter: "{c}/100", color: "#141b39" } }],
+    barMaxWidth: 24, label: { show: true, position: "right", formatter: "{c}/100", color: corTexto.value } }],
 }));
 </script>
 

@@ -5,11 +5,14 @@ import {
   Code2,
   MessageSquareText,
   LogOut,
+  Moon,
+  Sun,
 } from "lucide-vue-next";
 import { RouterLink, useRouter } from "vue-router";
 import type { Component } from "vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useEstadoSessao } from "../estados/estadoSessao";
+import { definirTema, temaEscuro } from "../estados/tema";
 
 defineProps<{ aberto: boolean }>();
 const emit = defineEmits<{ fechar: [] }>();
@@ -57,6 +60,10 @@ function fecharMenus() {
     .forEach((menu) => {
       menu.open = false;
     });
+}
+
+function alterarTema(evento: Event) {
+  definirTema((evento.target as HTMLInputElement).checked ? "escuro" : "claro");
 }
 
 function fecharMenusAoClicarFora(evento: PointerEvent) {
@@ -155,6 +162,13 @@ onBeforeUnmount(() =>
         </div>
       </details>
       <div class="mobile-profile-links">
+        <label class="theme-switch theme-switch-mobile">
+          <Moon v-if="temaEscuro" :size="17" aria-hidden="true" />
+          <Sun v-else :size="17" aria-hidden="true" />
+          <span>Tema escuro</span>
+          <input type="checkbox" role="switch" aria-label="Tema escuro" :checked="temaEscuro" @change="alterarTema" />
+          <span class="theme-switch-track" aria-hidden="true" />
+        </label>
         <RouterLink to="/conta" @click="emit('fechar')">Meus dados</RouterLink>
         <RouterLink to="/meu-plano" @click="emit('fechar')"
           >Meu plano</RouterLink
@@ -166,6 +180,13 @@ onBeforeUnmount(() =>
       </div>
     </nav>
     <div class="top-menu-account">
+      <label class="theme-switch theme-switch-desktop">
+        <Moon v-if="temaEscuro" :size="17" aria-hidden="true" />
+        <Sun v-else :size="17" aria-hidden="true" />
+        <span>Tema escuro</span>
+        <input type="checkbox" role="switch" aria-label="Tema escuro" :checked="temaEscuro" @change="alterarTema" />
+        <span class="theme-switch-track" aria-hidden="true" />
+      </label>
       <details class="top-menu-profile" @toggle="fecharOutrosMenus">
         <summary>
           <span class="profile-label">Minha conta</span>

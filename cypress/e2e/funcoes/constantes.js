@@ -24,6 +24,16 @@ export const rotas = {
     `/cadastro?tipo=instituicao&redirect=/checkout/${planoId}`,
 };
 
+export const temaCdu = {
+  chave: "ivis:tema",
+  controleDesktop: ".theme-switch-desktop",
+  controleMobile: ".theme-switch-mobile",
+  atributo: "data-theme",
+  claro: "claro",
+  escuro: "escuro",
+  fundoEscuro: "rgb(13, 19, 36)",
+};
+
 export const senhasRequisitosCdu = {
   maiuscula: "A",
   maiusculaEMinuscula: "Aa",
