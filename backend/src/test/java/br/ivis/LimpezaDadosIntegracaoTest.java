@@ -70,8 +70,12 @@ class LimpezaDadosIntegracaoTest {
         UUID treino = UUID.randomUUID();
         UUID pergunta = UUID.randomUUID();
         UUID avaliacao = UUID.randomUUID();
+        UUID meta = UUID.randomUUID();
+        UUID metaDeOutroAluno = UUID.randomUUID();
 
         banco.update("insert into habilidades (codigo_objeto_perfis_aluno,nome,nome_normalizado,nivel) values (?,'Java','java',3)", aluno);
+        banco.update("insert into metas_habilidade (objeto,codigo_objeto_perfis_aluno,nome_habilidade,nivel_habilidade,nota_alvo,prazo) values (?,?,'Java',3,80,current_date + 30)", meta, aluno);
+        banco.update("insert into metas_habilidade (objeto,codigo_objeto_perfis_aluno,nome_habilidade,nivel_habilidade,nota_alvo,prazo) values (?,?,'Java',3,90,current_date + 30)", metaDeOutroAluno, outro);
         banco.update("insert into vagas_interesse (objeto,codigo_objeto_perfis_aluno,titulo,senioridade) values (?,?,'Backend','Pleno')", vaga, aluno);
         banco.update("insert into requisitos_vaga (codigo_objeto_vagas_interesse,texto_requisito,ordem) values (?,'Java',1)", vaga);
         banco.update("insert into treinamentos (objeto,codigo_objeto_perfis_aluno,tipo_contexto,situacao,contexto_registrado) values (?,?,'HABILIDADES','CONCLUIDO','{}'::jsonb)", treino, aluno);
@@ -91,6 +95,8 @@ class LimpezaDadosIntegracaoTest {
         assertEquals(0, contar("contas", "objeto", aluno));
         assertEquals(0, contar("perfis_aluno", "objeto", aluno));
         assertEquals(0, contar("habilidades", "codigo_objeto_perfis_aluno", aluno));
+        assertEquals(0, contar("metas_habilidade", "objeto", meta));
+        assertEquals(1, contar("metas_habilidade", "objeto", metaDeOutroAluno));
         assertEquals(0, contar("vagas_interesse", "objeto", vaga));
         assertEquals(0, contar("requisitos_vaga", "codigo_objeto_vagas_interesse", vaga));
         assertEquals(0, contar("treinamentos", "objeto", treino));

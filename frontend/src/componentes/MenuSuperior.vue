@@ -27,6 +27,7 @@ const grupos: { rotulo: string; links: LinkMenu[] }[] = [
       { rota: "treinos", rotulo: "Meus treinos", icone: MessageSquareText },
       { rota: "vagas", rotulo: "Vagas de interesse", icone: BriefcaseBusiness },
       { rota: "habilidades", rotulo: "Minhas habilidades", icone: Code2 },
+      { rota: "metas", rotulo: "Metas por habilidade", icone: Activity },
       { rota: "historico", rotulo: "Histórico", icone: Activity },
       { rota: "meu-desempenho", rotulo: "Meu desempenho", icone: Activity },
     ],

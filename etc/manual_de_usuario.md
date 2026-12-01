@@ -236,7 +236,7 @@ Depois de entrar, abra **Meu plano** no menu para consultar a modalidade, valida
 
 ## 6. Usar a área do aluno
 
-O menu lateral reúne **Meus treinos**, **Vagas de interesse**, **Minhas habilidades**, **Histórico**, **Meu plano** e os dados da conta.
+O menu lateral reúne **Meus treinos**, **Vagas de interesse**, **Minhas habilidades**, **Metas por habilidade**, **Histórico**, **Meu plano** e os dados da conta.
 
 ### Cadastrar habilidades
 
@@ -245,6 +245,14 @@ O menu lateral reúne **Meus treinos**, **Vagas de interesse**, **Minhas habilid
 3. Salve. Use as opções de edição ou exclusão para manter o perfil atualizado.
 
 Os níveis disponíveis vão de iniciante a especialista. As habilidades cadastradas podem ser selecionadas como contexto de um treino.
+
+### Acompanhar metas por habilidade
+
+1. Abra **Metas por habilidade** pelo menu **Seu desenvolvimento** ou pela página inicial.
+2. Escolha uma habilidade cadastrada, a nota que deseja alcançar (de 1 a 100) e um prazo de até um ano.
+3. Após concluir e receber a avaliação de um treino por habilidades, volte à página para ver sua melhor nota, o progresso e a situação da meta.
+
+O progresso considera apenas treinos por habilidades concluídos depois da criação da meta e até o prazo escolhido. A meta é concluída quando uma dessas notas atinge o valor desejado. Treinos por vaga e desafios diários não contam para essa meta.
 
 ### Cadastrar uma vaga de interesse
 

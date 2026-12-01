@@ -235,12 +235,15 @@ public class TreinoController {
         if (!"HABILIDADES".equals(entrada.tipoContexto()) || entrada.vagaId() != null
                 || entrada.habilidades().isEmpty()
                 || entrada.habilidades().stream().distinct().count() != entrada.habilidades().size()) throw dadosInvalidos();
-        List<Habilidade> habilidades = habilidadesPerfil.findAllByContaAlunoIdOrderByNomeNormalizado(contaId).stream()
-                .map(item -> new Habilidade(item.getNome(), (int) item.getNivel()))
-                .filter(item -> entrada.habilidades().contains(item.nome())).toList();
+        var habilidadesSelecionadas = habilidadesPerfil.findAllByContaAlunoIdOrderByNomeNormalizado(contaId).stream()
+                .filter(item -> entrada.habilidades().contains(item.getNome())).toList();
+        List<Habilidade> habilidades = habilidadesSelecionadas.stream()
+                .map(item -> new Habilidade(item.getNome(), (int) item.getNivel())).toList();
         if (habilidades.size() != entrada.habilidades().size()) throw dadosInvalidos();
         registro.put("descricao", "Habilidades: " + String.join(", ", entrada.habilidades()));
         registro.put("habilidades", habilidades);
+        registro.put("objetosHabilidades", habilidadesSelecionadas.stream()
+                .map(item -> item.getId().toString()).toList());
         return new Contexto(TipoContexto.HABILIDADES, habilidades, null, null, serializar(registro));
     }
 

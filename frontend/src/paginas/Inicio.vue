@@ -117,6 +117,14 @@ onMounted(async () => {
         </span>
         <ArrowRight :size="17" />
       </RouterLink>
+      <RouterLink class="home-action-card" to="/metas">
+        <span class="home-action-icon"><TrendingUp :size="19" /></span>
+        <span class="home-action-copy">
+          <strong>Metas por habilidade</strong>
+          <small>Defina uma nota e acompanhe sua evolução</small>
+        </span>
+        <ArrowRight :size="17" />
+      </RouterLink>
       <RouterLink class="home-action-card" to="/vagas">
         <span class="home-action-icon"><BriefcaseBusiness :size="19" /></span>
         <span class="home-action-copy">
@@ -327,6 +335,10 @@ onMounted(async () => {
 
 .home-progress {
   margin-bottom: 34px;
+}
+
+.home-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .progress-card,

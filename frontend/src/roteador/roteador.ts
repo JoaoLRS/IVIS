@@ -108,6 +108,12 @@ const roteador = createRouter({
       meta: { perfil: "ALUNO" },
     },
     {
+      path: "/metas",
+      name: "metas-habilidade",
+      component: () => import("../paginas/MetasHabilidade.vue"),
+      meta: { perfil: "ALUNO" },
+    },
+    {
       path: "/treinos",
       name: "treinos",
       component: () => import("../paginas/Treinos.vue"),

@@ -97,6 +97,9 @@ async function confirmarRemocao() {
     titulo="Minhas habilidades"
     descricao="Cadastre e mantenha atualizadas as habilidades usadas para personalizar os próximos treinamentos."
   >
+    <RouterLink class="btn btn-outline-primary me-2" to="/metas">
+      Metas por habilidade
+    </RouterLink>
     <button
       v-if="estado.habilidades.length"
       class="btn btn-primary"

@@ -11,6 +11,7 @@ export const rotas = {
   feedback: "/feedback",
   conta: "/conta",
   habilidades: "/habilidades",
+  metas: "/metas",
   vagas: "/vagas",
   cadastroAluno: "/cadastro?redirect=/inicio",
   cadastroInstituicao: "/cadastro?tipo=instituicao",
