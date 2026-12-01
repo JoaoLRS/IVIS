@@ -1,22 +1,22 @@
 package br.ivis.identity;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
-import br.ivis.common.error.ExcecaoNegocio;
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
+import br.ivis.common.error.ExcecaoNegocio;
 import br.ivis.identity.dto.ContratoPerfilAluno;
 import br.ivis.identity.model.HabilidadePerfilModel;
 import br.ivis.identity.model.VagaInteresseModel;
@@ -59,12 +59,8 @@ class PerfilAlunoServiceTest {
 
     @Test
     void naoPermiteDuplicidadeDeHabilidadeIgnorandoMaiusculasEEspacos() {
-<<<<<<< HEAD
-        when(habilidades.existsByContaAlunoIdAndNomeNormalizadoAndNivel(titular, "vue 3", (short) 4)).thenReturn(true);
-=======
         when(habilidades.existsByContaAlunoIdAndNomeNormalizadoAndNivel(titular, "vue 3", (short) 4))
                 .thenReturn(true);
->>>>>>> joao/main
 
         assertThatThrownBy(() -> servico.criarHabilidade(
                         titular, new ContratoPerfilAluno.HabilidadeRequisicao(" Vue 3 ", "Front-end", 4)))
