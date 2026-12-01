@@ -136,7 +136,7 @@ function voltarAoLogin() {
               Esqueci minha senha
             </button>
           </div>
-          <div class="login-password-field">
+          <div class="password-field">
             <input
               id="login-senha"
               v-model="senha"
@@ -147,14 +147,14 @@ function voltarAoLogin() {
               required
             />
             <button
-              class="login-password-toggle"
+              class="password-toggle login-password-toggle"
               type="button"
               :aria-label="mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'"
               :aria-pressed="mostrarSenha"
               @click="mostrarSenha = !mostrarSenha"
             >
-              <EyeOff v-if="mostrarSenha" :size="18" />
-              <Eye v-else :size="18" />
+              <EyeOff v-if="mostrarSenha" :size="18" aria-hidden="true" />
+              <Eye v-else :size="18" aria-hidden="true" />
             </button>
           </div>
         </div>

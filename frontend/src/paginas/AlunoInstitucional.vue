@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import { Eye, EyeOff } from "lucide-vue-next";
 import { RouterLink, useRoute } from "vue-router";
 import PainelDesempenho from "../componentes/PainelDesempenho.vue";
 import RequisitosSenha from "../componentes/RequisitosSenha.vue";
@@ -17,6 +18,8 @@ const telefone = ref("");
 const endereco = ref("");
 const novaSenha = ref("");
 const confirmarSenha = ref("");
+const mostrarNovaSenha = ref(false);
+const mostrarConfirmacaoSenha = ref(false);
 const carregando = ref(true);
 const salvando = ref(false);
 const erro = ref("");
@@ -82,8 +85,56 @@ const carregarIndicadores = (filtro: FiltroIndicadores) => indicadoresDoAluno(vi
           <label>Telefone<input v-model="telefone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required /></label>
           <label class="wide">Endereço<input v-model="endereco" autocomplete="street-address" maxlength="500" required /></label>
           <div class="wide password-heading"><h3>Alterar senha</h3><p>Opcional. Uma nova senha encerra as sessões atuais do aluno.</p></div>
-          <label>Nova senha<input v-model="novaSenha" type="password" autocomplete="new-password" minlength="8" maxlength="128" /></label>
-          <label>Confirmar nova senha<input v-model="confirmarSenha" type="password" autocomplete="new-password" minlength="8" maxlength="128" /></label>
+          <label>
+            Nova senha
+            <div class="password-field student-password-field">
+              <input
+                v-model="novaSenha"
+                :type="mostrarNovaSenha ? 'text' : 'password'"
+                autocomplete="new-password"
+                minlength="8"
+                maxlength="128"
+              />
+              <button
+                class="password-toggle student-password-toggle"
+                type="button"
+                :aria-label="mostrarNovaSenha ? 'Ocultar senha' : 'Mostrar senha'"
+                :aria-pressed="mostrarNovaSenha"
+                @click="mostrarNovaSenha = !mostrarNovaSenha"
+              >
+                <EyeOff v-if="mostrarNovaSenha" :size="18" aria-hidden="true" />
+                <Eye v-else :size="18" aria-hidden="true" />
+              </button>
+            </div>
+          </label>
+          <label>
+            Confirmar nova senha
+            <div class="password-field student-password-field">
+              <input
+                v-model="confirmarSenha"
+                :type="mostrarConfirmacaoSenha ? 'text' : 'password'"
+                autocomplete="new-password"
+                minlength="8"
+                maxlength="128"
+              />
+              <button
+                class="password-toggle student-password-toggle"
+                type="button"
+                :aria-label="
+                  mostrarConfirmacaoSenha ? 'Ocultar senha' : 'Mostrar senha'
+                "
+                :aria-pressed="mostrarConfirmacaoSenha"
+                @click="mostrarConfirmacaoSenha = !mostrarConfirmacaoSenha"
+              >
+                <EyeOff
+                  v-if="mostrarConfirmacaoSenha"
+                  :size="18"
+                  aria-hidden="true"
+                />
+                <Eye v-else :size="18" aria-hidden="true" />
+              </button>
+            </div>
+          </label>
           <RequisitosSenha v-if="novaSenha" id="requisitos-senha-aluno-edicao" class="wide" :senha="novaSenha" />
           <div class="wide form-actions"><button type="submit" :disabled="salvando">{{ salvando ? "Salvando..." : "Salvar alterações" }}</button></div>
         </form>
@@ -110,6 +161,11 @@ const carregarIndicadores = (filtro: FiltroIndicadores) => indicadoresDoAluno(vi
 .student-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; padding: 26px; }
 .student-form label { display: grid; gap: 7px; font-weight: 700; font-size: .88rem; }
 .student-form input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid #aeb8cc; background: #fff; color: #141b39; }
+.student-form .student-password-field { position: relative; width: 100%; }
+.student-form .student-password-field > input { display: block; padding-right: 50px; }
+.student-form .student-password-toggle { position: absolute; top: 50%; right: 7px; width: 38px; height: 38px; display: grid; place-items: center; padding: 0; transform: translateY(-50%); border: 0; background: transparent; color: #606575; cursor: pointer; }
+.student-form .student-password-toggle:hover { color: #292a35; }
+.student-form .student-password-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; border-radius: 4px; }
 .student-form input:focus { outline: 2px solid #6654da; outline-offset: 1px; }
 .wide { grid-column: 1/-1; }
 .password-heading { padding-top: 16px; border-top: 1px solid #dce2ee; }

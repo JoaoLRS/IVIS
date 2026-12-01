@@ -13,6 +13,26 @@ describe("CDU-16 - Validar requisitos de senha", () => {
     conferirQuantidadeDeRequisitosAtendidos(0);
   });
 
+  it("permite mostrar e ocultar a senha e sua confirmação no cadastro", () => {
+    abrirCadastroParaConferirSenha();
+    cy.get("#senha-cadastro").type(senhasRequisitosCdu.valida, { log: false });
+    cy.get("#confirmar-senha").type(senhasRequisitosCdu.valida, { log: false });
+
+    cy.get('.cadastro-fields button[aria-label="Mostrar senha"]').first().click();
+    cy.get("#senha-cadastro")
+      .should("have.attr", "type", "text")
+      .and("have.value", senhasRequisitosCdu.valida);
+    cy.get("#confirmar-senha")
+      .should("have.attr", "type", "password")
+      .and("have.value", senhasRequisitosCdu.valida);
+
+    cy.get('.cadastro-fields button[aria-label="Mostrar senha"]').click();
+    cy.get("#confirmar-senha").should("have.attr", "type", "text");
+    cy.get('.cadastro-fields button[aria-label="Ocultar senha"]').first().click();
+    cy.get("#senha-cadastro").should("have.attr", "type", "password");
+    cy.get("#confirmar-senha").should("have.attr", "type", "text");
+  });
+
   it("marca a letra maiúscula em verde ao digitá-la", () => {
     abrirCadastroParaConferirSenha();
     informarSenhaParaConferirRequisitos(senhasRequisitosCdu.maiuscula);

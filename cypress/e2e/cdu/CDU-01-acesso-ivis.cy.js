@@ -94,6 +94,23 @@ describe("CDU-01 - Acesso IVIS", () => {
     sairDaConta();
   });
 
+  it("permite mostrar e ocultar a senha no login sem alterar o valor", () => {
+    prepararLoginPerfilAluno();
+    visitar(rotas.login, textos.tituloLogin);
+    cy.get("#login-senha").type(dadosTeste.senha, { log: false });
+
+    cy.get('.password-field button[aria-label="Mostrar senha"]').click();
+    cy.get("#login-senha")
+      .should("have.attr", "type", "text")
+      .and("have.value", dadosTeste.senha);
+    cy.get('.password-field button[aria-label="Ocultar senha"]')
+      .should("have.attr", "aria-pressed", "true")
+      .click();
+    cy.get("#login-senha")
+      .should("have.attr", "type", "password")
+      .and("have.value", dadosTeste.senha);
+  });
+
   it("não exibe os dados da primeira conta após outra conta entrar no mesmo navegador", () => {
     prepararAcessoEntreContas();
 
