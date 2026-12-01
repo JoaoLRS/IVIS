@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import axios from "axios";
 import { onMounted, ref } from "vue";
-import { ArrowLeft, CheckCircle2 } from "lucide-vue-next";
+import { ArrowLeft, CheckCircle2, Eye, EyeOff } from "lucide-vue-next";
 import { clienteHttp } from "../servicos/clienteHttp";
 import { obterTokenCsrf } from "../servicos/perfilAluno";
 import RequisitosSenha from "../componentes/RequisitosSenha.vue";
 import VisualEntrevista from "../componentes/VisualEntrevista.vue";
 import { senhaValida } from "../validacao/senha";
+import { useEstadoSessao } from "../estados/estadoSessao";
 
 const email = ref(
   typeof window.history.state?.emailRecuperacao === "string"
@@ -17,9 +18,12 @@ const codigo = ref("");
 const etapa = ref<"codigo" | "senha">("codigo");
 const senha = ref("");
 const confirmacao = ref("");
+const mostrarSenha = ref(false);
+const mostrarConfirmacao = ref(false);
 const erro = ref("");
 const concluido = ref(false);
 const processando = ref(false);
+const sessao = useEstadoSessao();
 const endereco = new URL(window.location.href);
 if (endereco.hash.startsWith("#token=") || endereco.searchParams.has("token")) {
   endereco.hash = "";
@@ -48,6 +52,7 @@ async function redefinir() {
       { novaSenha: senha.value },
       { withCredentials: true, headers: { "X-XSRF-TOKEN": csrf } },
     );
+    sessao.encerrarSessaoLocal();
     senha.value = "";
     confirmacao.value = "";
     codigo.value = "";
@@ -145,31 +150,61 @@ onMounted(async () => {
           <form class="login-fields" @submit.prevent="redefinir">
             <div>
               <label for="nova-senha" class="form-label">Nova senha</label>
-              <input
-                id="nova-senha"
-                v-model="senha"
-                type="password"
-                autocomplete="new-password"
-                minlength="8"
-                maxlength="128"
-                required
-                aria-describedby="requisitos-redefinicao"
-                class="form-control"
-              />
+              <div class="password-field">
+                <input
+                  id="nova-senha"
+                  v-model="senha"
+                  :type="mostrarSenha ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  minlength="8"
+                  maxlength="128"
+                  required
+                  aria-describedby="requisitos-redefinicao"
+                  class="form-control"
+                />
+                <button
+                  class="password-toggle"
+                  type="button"
+                  :aria-label="mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'"
+                  :aria-pressed="mostrarSenha"
+                  @click="mostrarSenha = !mostrarSenha"
+                >
+                  <EyeOff v-if="mostrarSenha" :size="18" aria-hidden="true" />
+                  <Eye v-else :size="18" aria-hidden="true" />
+                </button>
+              </div>
               <RequisitosSenha id="requisitos-redefinicao" :senha="senha" />
             </div>
             <div>
               <label for="confirmar-senha" class="form-label">Confirme a nova senha</label>
-              <input
-                id="confirmar-senha"
-                v-model="confirmacao"
-                type="password"
-                autocomplete="new-password"
-                minlength="8"
-                maxlength="128"
-                required
-                class="form-control"
-              />
+              <div class="password-field">
+                <input
+                  id="confirmar-senha"
+                  v-model="confirmacao"
+                  :type="mostrarConfirmacao ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  minlength="8"
+                  maxlength="128"
+                  required
+                  class="form-control"
+                />
+                <button
+                  class="password-toggle"
+                  type="button"
+                  :aria-label="
+                    mostrarConfirmacao ? 'Ocultar senha' : 'Mostrar senha'
+                  "
+                  :aria-pressed="mostrarConfirmacao"
+                  @click="mostrarConfirmacao = !mostrarConfirmacao"
+                >
+                  <EyeOff
+                    v-if="mostrarConfirmacao"
+                    :size="18"
+                    aria-hidden="true"
+                  />
+                  <Eye v-else :size="18" aria-hidden="true" />
+                </button>
+              </div>
             </div>
             <p v-if="erro" class="recovery-error" role="alert">{{ erro }}</p>
             <button class="btn btn-primary login-submit" type="submit" :disabled="processando">

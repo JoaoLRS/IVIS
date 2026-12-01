@@ -1,9 +1,8 @@
-import {
-  prepararTreinoComIA,
-  iniciarEntrevistaComIA,
-} from "../funcoes/funcoes.js";
+import { prepararTreinoComIA, iniciarEntrevistaComIA, reinstalarInterceptacoesTreinoComIA } from "../funcoes/funcoes.js";
 import {
   abrirTreinoPorHabilidades,
+  selecionarCincoPerguntas,
+  conferirContadorInicialDeCaracteres,
   digitarRespostaDaEntrevista,
   enviarRespostaDaEntrevista,
   conferirProximaPerguntaDaEntrevista,
@@ -12,49 +11,78 @@ import {
   conferirFeedbackDaEntrevista,
   conferirRespostaPreservadaAposFalha,
   reenviarRespostaPreservada,
-  conferirTerceiraRespostaRegistrada,
+  conferirUltimaRespostaRegistrada,
   conferirAvaliacaoPersistida,
 } from "../funcoes/cdu.js";
 
 describe("CDU-07 - Realizar treinamento e receber feedback", () => {
-  it("preserva respostas e permite repetir pergunta e avaliação após falha da IA", () => {
-    prepararTreinoComIA(null, { falharUmaVez: true });
-    abrirTreinoPorHabilidades();
-    iniciarEntrevistaComIA();
-    digitarRespostaDaEntrevista(1);
-    enviarRespostaDaEntrevista();
-    conferirRespostaPreservadaAposFalha(1);
-    reenviarRespostaPreservada();
-    conferirProximaPerguntaDaEntrevista(2);
-    digitarRespostaDaEntrevista(2);
-    enviarRespostaDaEntrevista();
-    conferirProximaPerguntaDaEntrevista(3);
-    digitarRespostaDaEntrevista(3);
-    enviarRespostaDaEntrevista();
-    conferirTerceiraRespostaRegistrada();
-    conferirAvaliacaoDaEntrevista();
-    finalizarEntrevista();
-    conferirRespostaPreservadaAposFalha(3, true);
-    reenviarRespostaPreservada(true);
-    conferirAvaliacaoPersistida();
-    conferirFeedbackDaEntrevista();
+  describe("cinco perguntas e avaliação", { testIsolation: false, retries: 0 }, () => {
+    it("seleciona cinco perguntas e inicia a entrevista", () => {
+      prepararTreinoComIA();
+      abrirTreinoPorHabilidades();
+      selecionarCincoPerguntas();
+      iniciarEntrevistaComIA();
+      conferirContadorInicialDeCaracteres();
+    });
+
+    for (let numero = 1; numero <= 5; numero += 1) {
+      it(`responde à pergunta ${numero}${numero < 5 ? " e recebe a próxima" : " e conclui a sequência"}`, () => {
+        reinstalarInterceptacoesTreinoComIA();
+        digitarRespostaDaEntrevista(numero);
+        enviarRespostaDaEntrevista();
+        if (numero < 5) conferirProximaPerguntaDaEntrevista(numero + 1);
+        else {
+          conferirUltimaRespostaRegistrada();
+          conferirAvaliacaoDaEntrevista();
+        }
+      });
+    }
+
+    it("finaliza e confere o feedback", () => {
+      reinstalarInterceptacoesTreinoComIA();
+      finalizarEntrevista();
+      conferirAvaliacaoPersistida();
+      conferirFeedbackDaEntrevista();
+    });
   });
-  it("responde às três perguntas da IA, registra o treino e confere a avaliação", () => {
-    prepararTreinoComIA();
-    abrirTreinoPorHabilidades();
-    iniciarEntrevistaComIA();
-    digitarRespostaDaEntrevista(1);
-    enviarRespostaDaEntrevista();
-    conferirProximaPerguntaDaEntrevista(2);
-    digitarRespostaDaEntrevista(2);
-    enviarRespostaDaEntrevista();
-    conferirProximaPerguntaDaEntrevista(3);
-    digitarRespostaDaEntrevista(3);
-    enviarRespostaDaEntrevista();
-    conferirTerceiraRespostaRegistrada();
-    conferirAvaliacaoDaEntrevista();
-    finalizarEntrevista();
-    conferirAvaliacaoPersistida();
-    conferirFeedbackDaEntrevista();
+
+  describe("falhas transitórias da IA", { testIsolation: false, retries: 0 }, () => {
+    it("inicia uma entrevista de cinco perguntas", () => {
+      prepararTreinoComIA(null, { falharUmaVez: true });
+      abrirTreinoPorHabilidades();
+      selecionarCincoPerguntas();
+      iniciarEntrevistaComIA();
+      digitarRespostaDaEntrevista(1);
+    });
+
+    it("preserva e reenvia a primeira resposta após falha", () => {
+      reinstalarInterceptacoesTreinoComIA();
+      enviarRespostaDaEntrevista();
+      conferirRespostaPreservadaAposFalha(1);
+      reenviarRespostaPreservada();
+      conferirProximaPerguntaDaEntrevista(2);
+    });
+
+    for (let numero = 2; numero <= 5; numero += 1) {
+      it(`registra a resposta ${numero}`, () => {
+        reinstalarInterceptacoesTreinoComIA();
+        digitarRespostaDaEntrevista(numero);
+        enviarRespostaDaEntrevista();
+        if (numero < 5) conferirProximaPerguntaDaEntrevista(numero + 1);
+        else {
+          conferirUltimaRespostaRegistrada();
+          conferirAvaliacaoDaEntrevista();
+        }
+      });
+    }
+
+    it("preserva as respostas e reenvia a avaliação após falha", () => {
+      reinstalarInterceptacoesTreinoComIA();
+      finalizarEntrevista();
+      conferirRespostaPreservadaAposFalha(5, true);
+      reenviarRespostaPreservada(true);
+      conferirAvaliacaoPersistida();
+      conferirFeedbackDaEntrevista();
+    });
   });
 });

@@ -6,14 +6,14 @@ import { useEstadoSessao } from "../estados/estadoSessao";
 import { clienteHttp } from "../servicos/clienteHttp";
 import VisualEntrevista from "../componentes/VisualEntrevista.vue";
 
-const email = ref("");
+const sessao = useEstadoSessao();
+const email = ref(sessao.conta?.email ?? "");
 const senha = ref("");
 const mostrarSenha = ref(false);
 const rota = useRoute();
 const modoRecuperacao = ref(rota.query.recuperar === "1");
 const mensagem = ref("");
 const processando = ref(false);
-const sessao = useEstadoSessao();
 const roteador = useRouter();
 
 function mensagemErro(erro: unknown) {
@@ -136,7 +136,7 @@ function voltarAoLogin() {
               Esqueci minha senha
             </button>
           </div>
-          <div class="login-password-field">
+          <div class="password-field">
             <input
               id="login-senha"
               v-model="senha"
@@ -147,14 +147,14 @@ function voltarAoLogin() {
               required
             />
             <button
-              class="login-password-toggle"
+              class="password-toggle login-password-toggle"
               type="button"
               :aria-label="mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'"
               :aria-pressed="mostrarSenha"
               @click="mostrarSenha = !mostrarSenha"
             >
-              <EyeOff v-if="mostrarSenha" :size="18" />
-              <Eye v-else :size="18" />
+              <EyeOff v-if="mostrarSenha" :size="18" aria-hidden="true" />
+              <Eye v-else :size="18" aria-hidden="true" />
             </button>
           </div>
         </div>

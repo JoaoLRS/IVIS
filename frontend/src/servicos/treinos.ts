@@ -7,6 +7,14 @@ export interface PerguntaTreino {
   numero: number;
   texto: string;
   resposta: string | null;
+  criadoEm: string;
+  expiradaEm: string | null;
+}
+
+export async function avancarPerguntaExpirada(treinoId: string): Promise<SessaoTreino> {
+  return (await clienteHttp.post<SessaoTreino>(
+    `/v1/treinos/${treinoId}/avancar`, {}, await configuracaoEscrita(),
+  )).data;
 }
 
 export interface SessaoTreino {
@@ -37,6 +45,7 @@ export async function iniciarTreinoRemoto(entrada: {
   tipoContexto: "HABILIDADES" | "VAGA";
   vagaId: string | null;
   habilidades: string[];
+  totalPerguntas: 5 | 10 | 20;
 }): Promise<SessaoTreino> {
   return (await clienteHttp.post<SessaoTreino>(
     "/v1/treinos", entrada, await configuracaoEscrita(),
@@ -55,7 +64,7 @@ export async function enviarRespostaTreino(
 
 export async function concluirTreinoRemoto(treinoId: string): Promise<TreinoPersistido> {
   return (await clienteHttp.post<TreinoPersistido>(
-    `/v1/treinos/${treinoId}/concluir`, {}, await configuracaoEscrita(135_000),
+    `/v1/treinos/${treinoId}/concluir`, {}, await configuracaoEscrita(630_000),
   )).data;
 }
 

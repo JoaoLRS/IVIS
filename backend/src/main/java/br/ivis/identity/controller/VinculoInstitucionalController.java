@@ -6,6 +6,8 @@ import static br.ivis.identity.dto.ContratoInstitucionalResposta.CriacaoVinculoP
 import static br.ivis.identity.dto.ContratoInstitucionalResposta.CriacaoVinculoResposta;
 import static br.ivis.identity.dto.ContratoInstitucionalResposta.CadastroAlunoRequisicao;
 import static br.ivis.identity.dto.ContratoInstitucionalResposta.CadastroAlunoResposta;
+import static br.ivis.identity.dto.ContratoInstitucionalResposta.AtualizacaoAlunoRequisicao;
+import static br.ivis.identity.dto.ContratoIdentidade.ContaResposta;
 
 import jakarta.validation.Valid;
 import java.util.List;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -42,6 +45,17 @@ public class VinculoInstitucionalController {
     @GetMapping("/alunos")
     public List<VinculoInstitucionalResumo> listarAlunos(@AuthenticationPrincipal Jwt jwt) {
         return servico.listarAlunos(contaId(jwt));
+    }
+
+    @GetMapping("/alunos/{id}")
+    public ContaResposta buscarAluno(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return servico.buscarAlunoVinculado(contaId(jwt), id);
+    }
+
+    @PutMapping("/alunos/{id}")
+    public ContaResposta atualizarAluno(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @Valid @RequestBody AtualizacaoAlunoRequisicao requisicao) {
+        return servico.atualizarAlunoVinculado(contaId(jwt), id, requisicao);
     }
 
     @PostMapping("/vinculos")

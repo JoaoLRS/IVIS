@@ -9,6 +9,7 @@ import {
   type VagaInteressePerfil,
 } from "../servicos/perfilAluno";
 import {
+  avancarPerguntaExpirada,
   cancelarTreinoRemoto,
   concluirTreinoRemoto,
   consultarTreinoEmAndamento,
@@ -18,7 +19,6 @@ import {
 } from "../servicos/treinos";
 
 export const useEstadoAplicacao = defineStore("aplicacao", () => {
-  const totalPerguntas = 3;
   const nomeAluno = ref("Nome do aluno");
   const emailAluno = ref("aluno@exemplo.com");
   const vagas = ref<VagaInteressePerfil[]>([]);
@@ -50,8 +50,8 @@ export const useEstadoAplicacao = defineStore("aplicacao", () => {
       (pergunta) => pergunta.texto,
     );
     respostas.value = sessao.perguntas
-      .filter((pergunta) => pergunta.resposta !== null)
-      .map((pergunta) => pergunta.resposta as string);
+      .filter((pergunta) => pergunta.resposta !== null || pergunta.expiradaEm !== null)
+      .map((pergunta) => pergunta.resposta ?? "");
     perguntaAtual.value = respostas.value.length;
   }
 
@@ -104,6 +104,12 @@ export const useEstadoAplicacao = defineStore("aplicacao", () => {
       duracao: "Entrevista concluída",
       pontosFortes: treino.pontosFortes.join(" "),
       melhorias: treino.pontosMelhoria.join(" "),
+      pontosFortesItens: treino.pontosFortes,
+      melhoriasItens: treino.pontosMelhoria,
+      avaliacaoQualitativa: treino.avaliacaoQualitativa,
+      nivelConfianca: treino.avaliacaoQualitativa ? treino.nivelConfianca : undefined,
+      limitacoes: treino.avaliacaoQualitativa ? treino.limitacoes : undefined,
+      analisesPorPergunta: treino.analisesPorPergunta,
     }));
     if (treinoPendente) aplicarSessaoTreino(treinoPendente);
   }
@@ -120,6 +126,12 @@ export const useEstadoAplicacao = defineStore("aplicacao", () => {
       duracao: "Entrevista concluída",
       pontosFortes: treino.pontosFortes.join(" "),
       melhorias: treino.pontosMelhoria.join(" "),
+      pontosFortesItens: treino.pontosFortes,
+      melhoriasItens: treino.pontosMelhoria,
+      avaliacaoQualitativa: treino.avaliacaoQualitativa,
+      nivelConfianca: treino.avaliacaoQualitativa ? treino.nivelConfianca : undefined,
+      limitacoes: treino.avaliacaoQualitativa ? treino.limitacoes : undefined,
+      analisesPorPergunta: treino.analisesPorPergunta,
     }));
   }
 
@@ -144,6 +156,7 @@ export const useEstadoAplicacao = defineStore("aplicacao", () => {
   async function iniciarTreino(
     vaga?: VagaInteressePerfil,
     habilidadesSelecionadas?: string[],
+    totalPerguntas: 5 | 10 | 20 = 5,
   ) {
     const sessao = await iniciarTreinoRemoto({
       tipoContexto: vaga ? "VAGA" : "HABILIDADES",
@@ -152,6 +165,7 @@ export const useEstadoAplicacao = defineStore("aplicacao", () => {
         ? []
         : (habilidadesSelecionadas ??
           habilidades.value.map((item) => item.nome)),
+      totalPerguntas,
     });
     respostaPendente.value = null;
     aplicarSessaoTreino(sessao);
@@ -175,6 +189,12 @@ export const useEstadoAplicacao = defineStore("aplicacao", () => {
     aplicarSessaoTreino(sessao);
     respostaPendente.value = null;
   }
+  async function avancarPergunta() {
+    if (!sessaoTreino.value) return;
+    const sessao = await avancarPerguntaExpirada(sessaoTreino.value.id);
+    respostaPendente.value = null;
+    aplicarSessaoTreino(sessao);
+  }
   function encerrarTreino() {
     treinoAtivo.value = false;
     vagaEmTreinamento.value = null;
@@ -188,7 +208,7 @@ export const useEstadoAplicacao = defineStore("aplicacao", () => {
     encerrarTreino();
   }
   async function concluirTreino() {
-    if (!sessaoTreino.value || respostas.value.length !== totalPerguntas) {
+    if (!sessaoTreino.value || respostas.value.length !== sessaoTreino.value.totalPerguntas) {
       throw new Error(
         "Responda a todas as perguntas antes de finalizar o treino.",
       );
@@ -203,6 +223,12 @@ export const useEstadoAplicacao = defineStore("aplicacao", () => {
       duracao: "Entrevista concluída",
       pontosFortes: salvo.pontosFortes.join(" "),
       melhorias: salvo.pontosMelhoria.join(" "),
+      pontosFortesItens: salvo.pontosFortes,
+      melhoriasItens: salvo.pontosMelhoria,
+      avaliacaoQualitativa: salvo.avaliacaoQualitativa,
+      nivelConfianca: salvo.avaliacaoQualitativa ? salvo.nivelConfianca : undefined,
+      limitacoes: salvo.avaliacaoQualitativa ? salvo.limitacoes : undefined,
+      analisesPorPergunta: salvo.analisesPorPergunta,
     };
     historico.value.unshift(treino);
     feedbackAtual.value = treino;
@@ -238,6 +264,7 @@ export const useEstadoAplicacao = defineStore("aplicacao", () => {
     editarHabilidade,
     iniciarTreino,
     responder,
+    avancarPergunta,
     encerrarTreino,
     cancelarTreino,
     concluirTreino,

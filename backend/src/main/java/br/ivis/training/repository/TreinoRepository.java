@@ -15,20 +15,25 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
     @Modifying
     @Query(value = """
             insert into treinamentos (objeto, codigo_objeto_perfis_aluno,
-              codigo_objeto_vagas_interesse, tipo_contexto, situacao, contexto_registrado)
-            values (:id, :contaId, :vagaId, :tipo, 'EM_ANDAMENTO', cast(:contexto as jsonb))
+              codigo_objeto_vagas_interesse, tipo_contexto, situacao, contexto_registrado,
+              total_perguntas)
+            values (:id, :contaId, :vagaId, :tipo, 'EM_ANDAMENTO', cast(:contexto as jsonb),
+              :totalPerguntas)
             """, nativeQuery = true)
     void inserirTreino(@Param("id") UUID id, @Param("contaId") UUID contaId,
-            @Param("vagaId") UUID vagaId, @Param("tipo") String tipo, @Param("contexto") String contexto);
+            @Param("vagaId") UUID vagaId, @Param("tipo") String tipo, @Param("contexto") String contexto,
+            @Param("totalPerguntas") int totalPerguntas);
 
-    default void criar(UUID id, UUID contaId, UUID vagaId, TipoContexto tipo, String contexto) {
-        inserirTreino(id, contaId, vagaId, tipo.name(), contexto);
+    default void criar(UUID id, UUID contaId, UUID vagaId, TipoContexto tipo, String contexto,
+            int totalPerguntas) {
+        inserirTreino(id, contaId, vagaId, tipo.name(), contexto, totalPerguntas);
     }
 
     @Query(value = """
             select objeto as id, tipo_contexto as tipo, situacao,
               codigo_objeto_vagas_interesse as "vagaId",
-              contexto_registrado ->> 'descricao' as descricao
+              contexto_registrado ->> 'descricao' as descricao,
+              total_perguntas as "totalPerguntas"
             from treinamentos where objeto=:id and codigo_objeto_perfis_aluno=:contaId
             """, nativeQuery = true)
     TreinoLinha buscarLinha(@Param("id") UUID id, @Param("contaId") UUID contaId);
@@ -36,7 +41,7 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
     default Treino buscar(UUID id, UUID contaId) {
         TreinoLinha linha = buscarLinha(id, contaId);
         return linha == null ? null : new Treino(linha.getId(), TipoContexto.valueOf(linha.getTipo()),
-                linha.getSituacao(), linha.getVagaId(), linha.getDescricao());
+                linha.getSituacao(), linha.getVagaId(), linha.getDescricao(), linha.getTotalPerguntas());
     }
 
     @Query(value = """
@@ -53,7 +58,9 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
 
     @Query(value = """
             select p.objeto as id, p.numero_sequencial as numero,
-              p.texto_pergunta as texto, r.texto_resposta as resposta
+              p.texto_pergunta as texto, r.texto_resposta as resposta,
+              cast(floor(extract(epoch from p.criado_em) * 1000) as bigint) as "criadoEmMillis",
+              cast(floor(extract(epoch from p.expirada_em) * 1000) as bigint) as "expiradaEmMillis"
             from perguntas_entrevista p
             left join respostas_entrevista r on r.codigo_objeto_perguntas_entrevista=p.objeto
             where p.codigo_objeto_treinamentos=:id order by p.numero_sequencial
@@ -62,9 +69,22 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
 
     default List<Pergunta> perguntas(UUID id) {
         return buscarPerguntas(id).stream()
-                .map(item -> new Pergunta(item.getId(), item.getNumero(), item.getTexto(), item.getResposta()))
+                .map(item -> new Pergunta(item.getId(), item.getNumero(), item.getTexto(),
+                        item.getResposta(), Instant.ofEpochMilli(item.getCriadoEmMillis()),
+                        item.getExpiradaEmMillis() == null ? null
+                                : Instant.ofEpochMilli(item.getExpiradaEmMillis())))
                 .toList();
     }
+
+    @Modifying
+    @Query(value = """
+            update perguntas_entrevista set expirada_em=current_timestamp
+            where objeto=:id and expirada_em is null
+              and criado_em + interval '3 minutes' <= current_timestamp
+              and not exists (select 1 from respostas_entrevista
+                where codigo_objeto_perguntas_entrevista=:id)
+            """, nativeQuery = true)
+    int expirarPergunta(@Param("id") UUID id);
 
     @Modifying
     @Query(value = """
@@ -96,14 +116,20 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
     @Modifying
     @Query(value = """
             insert into avaliacoes_treinamento (objeto, codigo_objeto_treinamentos,
-              nota, versao_modelo, versao_prompt) values (:id, :treinoId, :nota, :modelo, :prompt)
+              nota, versao_modelo, versao_prompt, avaliacao_qualitativa, nivel_confianca,
+              limitacoes, avaliacoes_por_pergunta)
+            values (:id, :treinoId, :nota, :modelo, :prompt, :qualitativa, :confianca,
+              :limitacoes, cast(:detalhes as jsonb))
             """, nativeQuery = true)
     void inserirAvaliacaoDados(@Param("id") UUID id, @Param("treinoId") UUID treinoId,
-            @Param("nota") Integer nota, @Param("modelo") String modelo, @Param("prompt") String prompt);
+            @Param("nota") Integer nota, @Param("modelo") String modelo, @Param("prompt") String prompt,
+            @Param("qualitativa") boolean qualitativa, @Param("confianca") String confianca,
+            @Param("limitacoes") String limitacoes, @Param("detalhes") String detalhes);
 
-    default void inserirAvaliacao(UUID id, UUID treinoId, GerarAvaliacaoResposta avaliacao) {
+    default void inserirAvaliacao(UUID id, UUID treinoId, GerarAvaliacaoResposta avaliacao, String detalhes) {
         inserirAvaliacaoDados(id, treinoId, avaliacao.nota(),
-                avaliacao.versaoModelo(), avaliacao.versaoPrompt());
+                avaliacao.versaoModelo(), avaliacao.versaoPrompt(), avaliacao.avaliacaoQualitativa(),
+                avaliacao.nivelConfianca().name(), avaliacao.limitacoes(), detalhes);
     }
 
     @Modifying
@@ -174,7 +200,10 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
 
     @Query(value = """
             select a.nota as nota,
-              cast(floor(extract(epoch from t.finalizado_em) * 1000) as bigint) as "dataMillis"
+              cast(floor(extract(epoch from t.finalizado_em) * 1000) as bigint) as "dataMillis",
+              a.avaliacao_qualitativa as "avaliacaoQualitativa",
+              a.nivel_confianca as "nivelConfianca", a.limitacoes as limitacoes,
+              cast(a.avaliacoes_por_pergunta as text) as detalhes
             from treinamentos t join avaliacoes_treinamento a on a.codigo_objeto_treinamentos=t.objeto
             where t.objeto=:id
             """, nativeQuery = true)
@@ -192,7 +221,8 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
         AvaliacaoLinha linha = buscarAvaliacao(id);
         return new Avaliacao(linha.getNota() == null ? 0 : linha.getNota(),
                 Instant.ofEpochMilli(linha.getDataMillis()), itensAvaliacao(id, "PONTO_FORTE"),
-                itensAvaliacao(id, "PONTO_MELHORIA"));
+                itensAvaliacao(id, "PONTO_MELHORIA"), linha.getAvaliacaoQualitativa(),
+                linha.getNivelConfianca(), linha.getLimitacoes(), linha.getDetalhes());
     }
 
     @Query(value = """
@@ -223,12 +253,15 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
         String getSituacao();
         UUID getVagaId();
         String getDescricao();
+        int getTotalPerguntas();
     }
     interface PerguntaLinha {
         UUID getId();
         int getNumero();
         String getTexto();
         String getResposta();
+        long getCriadoEmMillis();
+        Long getExpiradaEmMillis();
     }
     interface HabilidadeLinha {
         String getNome();
@@ -237,9 +270,16 @@ public interface TreinoRepository extends JpaRepository<TreinamentoModel, UUID> 
     interface AvaliacaoLinha {
         Integer getNota();
         long getDataMillis();
+        boolean getAvaliacaoQualitativa();
+        String getNivelConfianca();
+        String getLimitacoes();
+        String getDetalhes();
     }
 
-    record Treino(UUID id, TipoContexto tipo, String situacao, UUID vagaId, String descricao) { }
-    record Pergunta(UUID id, int numero, String texto, String resposta) { }
-    record Avaliacao(int nota, Instant data, List<String> pontosFortes, List<String> pontosMelhoria) { }
+    record Treino(UUID id, TipoContexto tipo, String situacao, UUID vagaId, String descricao,
+            int totalPerguntas) { }
+    record Pergunta(UUID id, int numero, String texto, String resposta,
+            Instant criadoEm, Instant expiradaEm) { }
+    record Avaliacao(int nota, Instant data, List<String> pontosFortes, List<String> pontosMelhoria,
+            boolean avaliacaoQualitativa, String nivelConfianca, String limitacoes, String detalhes) { }
 }

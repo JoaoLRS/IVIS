@@ -56,11 +56,7 @@ export function prepararSessao({
     tipoConta === valoresSistema.conta.instituicao
       ? valoresCdu.tokenInstituicao
       : valoresCdu.tokenAluno;
-  const origem =
-    origemAcesso ??
-    (tipoConta === valoresSistema.conta.instituicao
-      ? valoresSistema.modalidade.institucional
-      : valoresSistema.modalidade.individual);
+  const origem = origemAcesso ?? valoresSistema.origemAcesso.proprio;
 
   cy.intercept(metodosHttp.get, endpoints.csrf, {
     statusCode: codigosHttp.sucesso,
@@ -91,6 +87,7 @@ export function prepararSessao({
   cy.intercept(metodosHttp.get, endpoints.vagas, { statusCode: codigosHttp.sucesso, body: vagas });
   cy.intercept(metodosHttp.get, endpoints.treinos, { statusCode: codigosHttp.sucesso, body: historico });
   cy.intercept(metodosHttp.get, endpoints.treinoEmAndamento, { statusCode: codigosHttp.semConteudo });
+  cy.intercept("GET", "**/api/v1/desafios/hoje", { statusCode: 200, body: [] });
   return contaSessao;
 }
 

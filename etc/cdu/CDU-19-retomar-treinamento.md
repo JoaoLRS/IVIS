@@ -17,7 +17,7 @@
 3. O backend devolve o contexto, as perguntas já geradas e as respostas registradas, mantendo a ordem e o progresso.
 4. O sistema apresenta a entrevista no ponto em que parou, com a pergunta ainda sem resposta. O aluno confere as interações anteriores.
 5. O aluno responde às perguntas restantes. O backend registra cada resposta e solicita a próxima pergunta à IA conforme CDU-07.
-6. Após responder às três perguntas, o aluno finaliza a entrevista e consulta o feedback conforme CDU-07 e CDU-08.
+6. Após completar as 5, 10 ou 20 perguntas escolhidas no início, o aluno finaliza a entrevista e consulta o feedback conforme CDU-07 e CDU-08.
 
 ## Fluxos alternativos e exceções
 

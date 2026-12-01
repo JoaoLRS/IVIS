@@ -3,8 +3,12 @@ import { createPinia } from "pinia";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap";
 import "./estilos.css";
+import "./tema-escuro.css";
 import Aplicacao from "./Aplicacao.vue";
 import roteador from "./roteador/roteador";
+import { iniciarTema } from "./estados/tema";
+
+iniciarTema();
 
 window.addEventListener("vite:preloadError", (evento) => {
   const chave = "ivis:ultimo-recarregamento-de-versao";

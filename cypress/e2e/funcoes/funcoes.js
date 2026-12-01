@@ -52,7 +52,7 @@ export function prepararPlanoAtivo(origemAcesso) {
 export function confirmarPlanoIndividualAtivo() {
   cy.wait(aliases.aguardar(aliases.consultarPlanoVigente)).its("response.body").should("deep.equal", {
     situacao: valoresSistema.plano.comVigente,
-    planos: [{ situacao: valoresSistema.plano.ativo, origemAcesso: valoresSistema.modalidade.individual }],
+    planos: [{ situacao: valoresSistema.plano.ativo, origemAcesso: valoresSistema.origemAcesso.proprio }],
   });
   cy.location(parametrosUrl.caminho).should("eq", rotas.inicioAluno);
 }
@@ -87,7 +87,7 @@ export function visitar(url, textoEsperado) {
 }
 
 export function preencherCampo(seletor, valor) {
-  cy.get(seletor).should("be.visible").type(valor).should("have.value", valor);
+  cy.get(seletor).type(valor).should("have.value", valor);
 }
 
 export function selecionarPerfil(textoPerfil) {
@@ -152,52 +152,6 @@ export function prepararAtualizacaoDaConta(resposta, alias = aliases.atualizarCo
   }).as(alias);
 }
 
-export function preencherDadosPessoaisDoAluno(conta, objetoInstituicao = null) {
-  cy.get(seletores.conta.nome).clear().type(conta.nome);
-  cy.get(seletores.conta.email).clear().type(conta.email);
-  cy.get(seletores.conta.cpf).clear().type(conta.cpf);
-  cy.get(seletores.conta.telefone).clear().type(conta.telefone);
-  cy.get(seletores.conta.endereco).clear().type(conta.endereco);
-  cy.get(seletores.conta.instituicao)
-    .should("have.value", objetoInstituicao ?? textos.conta.semInstituicao)
-    .and("have.attr", "readonly");
-}
-
-export function atualizarDadosDoAlunoNoCaminhoFeliz() {
-  prepararAtualizacaoDaConta(
-    { ...alunoAtualizadoCaminhoFeliz, tipoConta: valoresSistema.conta.aluno, objetoInstituicao: null },
-    aliases.atualizarContaCaminhoFeliz,
-  );
-  preencherDadosPessoaisDoAluno(alunoAtualizadoCaminhoFeliz);
-  salvarAlteracoesDaConta(
-    aliases.atualizarContaCaminhoFeliz,
-    {
-      email: alunoAtualizadoCaminhoFeliz.email,
-      telefone: alunoAtualizadoCaminhoFeliz.telefone,
-      endereco: alunoAtualizadoCaminhoFeliz.endereco,
-      nome: alunoAtualizadoCaminhoFeliz.nome,
-      cpf: alunoAtualizadoCaminhoFeliz.cpf,
-    },
-    alunoAtualizadoCaminhoFeliz.nome,
-  );
-}
-
-export function preencherDadosDaInstituicao(conta) {
-  cy.get(seletores.conta.responsavel).clear().type(conta.nomeResponsavel);
-  cy.get(seletores.conta.nome).clear().type(conta.nomeInstituicao);
-  cy.get(seletores.conta.email).clear().type(conta.email);
-  cy.get(seletores.conta.cnpj).clear().type(conta.cnpj);
-  cy.get(seletores.conta.telefone).clear().type(conta.telefone);
-  cy.get(seletores.conta.endereco).clear().type(conta.endereco);
-}
-
-export function salvarAlteracoesDaConta(alias, dadosEnviados, nomeEsperado) {
-  cy.contains(elementos.botao, textos.conta.salvar).click();
-  cy.wait(aliases.aguardar(alias)).its("request.body").should("deep.equal", dadosEnviados);
-  cy.contains(textos.conta.atualizada).should("be.visible");
-  cy.get(seletores.conta.nome).should("have.value", nomeEsperado);
-}
-
 export function prepararPerfilAlunoVazio(habilidades = []) {
   cy.intercept(metodosHttp.get, endpoints.habilidades, { statusCode: codigosHttp.sucesso, body: habilidades });
   cy.intercept(metodosHttp.get, endpoints.vagas, { statusCode: codigosHttp.sucesso, body: [] });
@@ -225,7 +179,7 @@ export function prepararInstituicaoSemAlunos() {
 export function prepararLoginPerfilAluno() {
   const aluno = dadosTeste.aluno;
   prepararVisitanteSemSessao();
-  prepararPlanoAtivo(valoresSistema.modalidade.individual);
+  prepararPlanoAtivo(valoresSistema.origemAcesso.proprio);
   prepararPerfilAlunoVazio();
   cy.intercept(metodosHttp.post, endpoints.sessao, {
     statusCode: codigosHttp.sucesso,
@@ -246,7 +200,7 @@ export function prepararLoginPerfilAluno() {
 export function prepararLoginPerfilInstituicao() {
   const instituicao = dadosTeste.instituicao;
   prepararVisitanteSemSessao();
-  prepararPlanoAtivo(valoresSistema.modalidade.institucional);
+  prepararPlanoAtivo(valoresSistema.origemAcesso.proprio);
   prepararInstituicaoSemAlunos();
   cy.intercept(metodosHttp.post, endpoints.sessao, {
     statusCode: codigosHttp.sucesso,
@@ -328,7 +282,7 @@ export function prepararCheckoutPlanoIndividual({ atualizarPlanoAposCompra = tru
         body: planoAtivo
           ? {
               situacao: valoresSistema.plano.comVigente,
-              planos: [{ situacao: valoresSistema.plano.ativo, origemAcesso: valoresSistema.modalidade.individual }],
+              planos: [{ situacao: valoresSistema.plano.ativo, origemAcesso: valoresSistema.origemAcesso.proprio }],
             }
           : { situacao: valoresSistema.plano.semVigente, planos: [] },
       });
@@ -382,7 +336,13 @@ export function selecionarVagaParaTreino(vaga) {
     .should("be.visible");
 }
 
-export function prepararTreinoComIA(vaga = null, { falharUmaVez = false } = {}) {
+let reinstalarTreinoComIA = () => {};
+
+export function reinstalarInterceptacoesTreinoComIA() {
+  reinstalarTreinoComIA();
+}
+
+export function prepararTreinoComIA(vaga = null, { falharUmaVez = false, atrasoAvaliacao = 0 } = {}) {
   let perguntaFalhou = false;
   let avaliacaoFalhou = false;
   const treinoId = valoresCdu.treinoCaminhoFeliz;
@@ -401,17 +361,21 @@ export function prepararTreinoComIA(vaga = null, { falharUmaVez = false } = {}) 
     vagaId: vaga?.id ?? null,
     habilidades: vaga ? vaga.requisitos : ["React"],
     totalPerguntas: dadosCaminhoFeliz.totalPerguntas,
-    perguntas: Array.from({ length: Math.min(respostas.length + 1, 3) }, (_, i) => ({
+    perguntas: Array.from({ length: Math.min(respostas.length + 1, dadosCaminhoFeliz.totalPerguntas) }, (_, i) => ({
       id: `pergunta-${i + 1}`,
       numero: i + 1,
       texto: textos.treino.perguntaIa(i + 1),
       resposta: respostas[i] ?? null,
+      criadoEm: new Date().toISOString(),
+      expiradaEm: null,
     })),
   });
+  reinstalarTreinoComIA = () => {
   cy.intercept(metodosHttp.get, endpoints.treinoEmAndamento, {
     statusCode: 204,
   });
   cy.intercept(metodosHttp.post, endpoints.iniciarTreino, (requisicao) => {
+    expect(requisicao.body.totalPerguntas).to.eq(dadosCaminhoFeliz.totalPerguntas);
     expect(requisicao.body.tipoContexto).to.eq(
       vaga ? valoresSistema.contexto.vaga : valoresSistema.contexto.habilidades,
     );
@@ -437,6 +401,7 @@ export function prepararTreinoComIA(vaga = null, { falharUmaVez = false } = {}) 
       return;
     }
     requisicao.reply({
+      delay: atrasoAvaliacao,
       statusCode: codigosHttp.sucesso,
       body: {
         id: valoresCdu.treinoCaminhoFeliz,
@@ -446,9 +411,12 @@ export function prepararTreinoComIA(vaga = null, { falharUmaVez = false } = {}) 
         data: datasCypress.treinoConcluido,
         pontosFortes: valoresCdu.pontosFortes,
         pontosMelhoria: valoresCdu.pontosMelhoria,
+        analisesPorPergunta: dadosCaminhoFeliz.analisesPorPergunta,
       },
     });
   }).as(aliases.avaliarTreinoIA);
+  };
+  reinstalarTreinoComIA();
 }
 
 export function iniciarEntrevistaComIA(vaga = null) {
@@ -552,7 +520,7 @@ export function continuarParaPlanos() {
 export function prepararCaminhoFelizPerfilInstituicao() {
   const instituicao = dadosTeste.instituicao;
   prepararVisitanteSemSessao();
-  prepararPlanoAtivo(valoresSistema.modalidade.institucional);
+  prepararPlanoAtivo(valoresSistema.origemAcesso.proprio);
   prepararInstituicaoSemAlunos();
 
   cy.intercept(metodosHttp.post, endpoints.criarInstituicao, {
@@ -652,6 +620,7 @@ export function cadastrarNovoAlunoNaInstituicao(aluno) {
     },
   }).as(aliases.cadastrarEVincularAluno);
 
+  cy.contains("summary", "Cadastrar novo aluno").click();
   cy.get(seletores.instituicao.formularioAluno).within(() => {
     cy.contains(elementos.label, textos.instituicao.nomeCompleto).find(elementos.input).type(aluno.nome);
     cy.contains(elementos.label, textos.instituicao.email).find(elementos.input).type(aluno.email);

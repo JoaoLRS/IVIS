@@ -44,7 +44,7 @@ export function prepararConfirmacaoDemoradaDoPlano() {
       planos: [
         {
           situacao: valoresSistema.plano.ativo,
-          origemAcesso: valoresSistema.modalidade.individual,
+          origemAcesso: valoresSistema.origemAcesso.proprio,
         },
       ],
     },
@@ -78,7 +78,14 @@ export function prepararCadastroDeHabilidade() {
 }
 
 export function abrirCadastroDeHabilidade() {
-  cy.contains(elementos.botao, textos.habilidades.adicionar).click();
+  cy.contains(
+    seletores.estadoVazio.acao,
+    textos.habilidades.adicionarPrimeira,
+  ).click();
+}
+
+export function conferirBotaoAdicionarHabilidadeOculto() {
+  cy.get(seletores.habilidade.botaoAdicionar).should("not.exist");
 }
 
 export function informarNomeDaHabilidadeCdu() {
@@ -120,6 +127,7 @@ export function conferirCadastroDeHabilidade() {
       nivel: habilidadeTeste.nivel,
     });
   cy.contains(elementos.cabecalho3, habilidadeTeste.nome).should("be.visible");
+  cy.get(seletores.habilidade.botaoAdicionar).should("be.visible");
 }
 
 export function prepararEdicaoDeHabilidade() {
@@ -183,11 +191,18 @@ export function confirmarRemocaoDeHabilidade() {
 
 export function conferirRemocaoDeHabilidade() {
   cy.wait(aliases.aguardar(aliases.removerHabilidade));
-  cy.contains(textos.habilidades.nenhuma).should("be.visible");
+  cy.contains(
+    seletores.estadoVazio.titulo,
+    textos.habilidades.nenhuma,
+  ).should("be.visible");
+  cy.get(seletores.habilidade.botaoAdicionar).should("not.exist");
 }
 
 export function prepararRecuperacaoDeAcesso() {
   prepararVisitante();
+  cy.intercept(metodosHttp.get, "**/api/v1/senhas/redefinicao/autorizacao", {
+    statusCode: codigosHttp.naoAutorizado,
+  });
   cy.intercept(metodosHttp.post, endpoints.recuperacaoSenha, {
     statusCode: codigosHttp.aceito,
     body: {},
@@ -204,15 +219,18 @@ export function abrirFormularioDeRecuperacao(email) {
 }
 
 export function enviarSolicitacaoDeRecuperacao(email) {
-  cy.contains(elementos.botao, textos.login.enviarInstrucoes).click();
+  cy.contains(elementos.botao, textos.login.enviarCodigo).click();
   cy.wait(aliases.aguardar(aliases.solicitarRecuperacao))
     .its("request.body")
     .should("deep.equal", { email });
-  cy.contains(textos.login.senhaRecuperada).should("be.visible");
+  cy.location("pathname").should("eq", rotas.redefinirSenha);
+  cy.contains(elementos.cabecalho1, textos.login.conferirEmail).should("be.visible");
+  cy.get(seletores.recuperacao.codigo).should("be.visible");
 }
 
 export function voltarDoFormularioDeRecuperacao() {
-  cy.contains(elementos.botao, textos.login.voltarLogin).click();
+  cy.contains(elementos.ancora, textos.login.voltarLogin).click();
+  cy.location("pathname").should("eq", rotas.login);
   cy.get(seletores.login.senha).should("be.visible");
 }
 
@@ -224,7 +242,7 @@ export function conferirPlanoVigenteInstitucional() {
       planos: [
         {
           situacao: valoresSistema.plano.ativo,
-          origemAcesso: valoresSistema.modalidade.institucional,
+          origemAcesso: valoresSistema.origemAcesso.vinculoInstitucional,
         },
       ],
     });
@@ -252,7 +270,14 @@ export function prepararCadastroDeVaga() {
 }
 
 export function abrirCadastroDeVaga() {
-  cy.contains(elementos.botao, textos.vagas.adicionar).click();
+  cy.contains(
+    seletores.estadoVazio.acao,
+    textos.vagas.adicionarPrimeira,
+  ).click();
+}
+
+export function conferirBotaoAdicionarVagaOculto() {
+  cy.get(seletores.vaga.botaoAdicionar).should("not.exist");
 }
 
 export function informarTituloDaVagaCdu() {
@@ -304,6 +329,7 @@ export function conferirCadastroDeVaga() {
       descricao: null,
     });
   cy.contains(elementos.cabecalho2, vagaTeste.titulo).should("be.visible");
+  cy.get(seletores.vaga.botaoAdicionar).should("be.visible");
 }
 
 export function prepararEdicaoDeVaga() {
@@ -363,7 +389,12 @@ export function confirmarExclusaoDeVaga() {
 
 export function conferirExclusaoDeVaga() {
   cy.wait(aliases.aguardar(aliases.arquivarVaga));
-  cy.contains(textos.vagas.nenhuma).should("be.visible");
+  cy.contains(
+    seletores.estadoVazio.titulo,
+    textos.vagas.nenhuma,
+  ).should("be.visible");
+  cy.get(seletores.vaga.botaoAdicionar).should("not.exist");
+  cy.get(seletores.vaga.botaoExcluir(valoresCdu.vagaAtualizada)).should("not.exist");
 }
 
 export function conferirModalidadesDoCatalogo() {
@@ -546,6 +577,7 @@ export function prepararCadastroEVinculoInstitucional() {
 
 export function abrirGestaoInstitucional() {
   cy.visit(rotas.instituicao);
+  cy.contains("summary", "Cadastrar novo aluno").click();
 }
 
 export function informarNomeDoAlunoInstitucional() {
@@ -732,6 +764,7 @@ export function prepararVinculoDeAlunoJaVinculado() {
 
 export function abrirGestaoParaVinculoExistente() {
   cy.visit(rotas.instituicao);
+  cy.contains("summary", "Vincular uma conta existente").click();
   cy.contains(textos.instituicao.vagasDisponiveis)
     .parent()
     .should("contain", valoresCdu.capacidadeInstitucionalVazia.disponivel);
@@ -856,6 +889,23 @@ export function conferirRedirecionamentoParaOfertas() {
 
 export function abrirTreinoPorHabilidades() {
   abrirComoAluno(rotas.treinos, { habilidades: [habilidadeTesteCdu] });
+  cy.contains(".skill-chip", habilidadeTesteCdu.nome)
+    .should("have.attr", "aria-pressed", "false")
+    .click()
+    .should("have.attr", "aria-pressed", "true");
+  cy.contains(elementos.botao, textos.treino.iniciarEntrevista).should("be.enabled");
+}
+
+export function selecionarCincoPerguntas() {
+  cy.get(seletores.treino.quantidadePerguntas(dadosCaminhoFeliz.totalPerguntas))
+    .check({ force: true })
+    .should("be.checked");
+}
+
+let reinstalarRetomada = () => {};
+
+export function reinstalarInterceptacoesRetomada() {
+  reinstalarRetomada();
 }
 
 export function prepararRetomadaDaEntrevista() {
@@ -872,9 +922,12 @@ export function prepararRetomadaDaEntrevista() {
       numero: indice + 1,
       texto: textos.treino.perguntaIa(indice + 1),
       resposta: respostas[indice] ?? null,
+      criadoEm: new Date().toISOString(),
+      expiradaEm: null,
     })),
   });
   prepararSessao({ habilidades: [habilidadeTesteCdu] });
+  reinstalarRetomada = () => {
   cy.intercept(metodosHttp.get, endpoints.treinoEmAndamento, (requisicao) => {
     requisicao.reply({ statusCode: codigosHttp.sucesso, body: sessao() });
   }).as(aliases.retomarTreino);
@@ -911,6 +964,8 @@ export function prepararRetomadaDaEntrevista() {
       },
     });
   }).as(aliases.avaliarTreinoIA);
+  };
+  reinstalarRetomada();
 }
 
 export function abrirEntrevistaEmAndamento() {
@@ -925,6 +980,7 @@ export function conferirEntrevistaRetomada() {
   cy.wait(aliases.aguardar(aliases.retomarTreino));
   cy.contains(textos.treino.perguntaIa(2)).should("be.visible");
   cy.contains(textos.treino.respostaDemonstracao(1)).should("be.visible");
+  conferirContadorDeCaracteres(seletores.treino.limiteResposta);
 }
 
 export function conferirRetomadaSemNovoTreino() {
@@ -933,9 +989,22 @@ export function conferirRetomadaSemNovoTreino() {
 }
 
 export function digitarRespostaDaEntrevista(numero) {
+  const resposta = textos.treino.respostaDemonstracao(numero);
   cy.get(seletores.treino.resposta)
     .clear()
-    .type(textos.treino.respostaDemonstracao(numero));
+    .type(resposta);
+  conferirContadorDeCaracteres(seletores.treino.limiteResposta - resposta.length);
+}
+
+export function conferirContadorInicialDeCaracteres() {
+  conferirContadorDeCaracteres(seletores.treino.limiteResposta);
+}
+
+export function conferirContadorDeCaracteres(restantes) {
+  cy.get(seletores.treino.contadorCaracteres).should(
+    "contain",
+    textos.treino.caracteresRestantes(restantes),
+  );
 }
 
 export function enviarRespostaDaEntrevista() {
@@ -959,16 +1028,17 @@ export function conferirProximaPerguntaDaEntrevista(numero) {
     .its("request.body.perguntaId")
     .should("eq", `pergunta-${numero - 1}`);
   cy.contains(textos.treino.perguntaIa(numero)).should("be.visible");
+  conferirContadorDeCaracteres(seletores.treino.limiteResposta);
 }
 
 export function conferirAvaliacaoDaEntrevista() {
   cy.contains(elementos.botao, textos.treino.finalizar).should("be.enabled");
 }
 
-export function conferirTerceiraRespostaRegistrada() {
+export function conferirUltimaRespostaRegistrada() {
   cy.wait(aliases.aguardar(aliases.gerarPerguntaIA))
     .its("request.body.perguntaId")
-    .should("eq", "pergunta-3");
+    .should("eq", `pergunta-${dadosCaminhoFeliz.totalPerguntas}`);
 }
 
 export function finalizarEntrevista() {

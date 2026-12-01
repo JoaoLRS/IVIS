@@ -1,5 +1,5 @@
 import { alunoCdu } from "../funcoes/apoio.js";
-import { abrirRedefinicaoDeSenha, informarNovaSenha, confirmarRedefinicao, conferirRedefinicaoConcluida, conferirLinkExpirado } from "../funcoes/acesso-cdu.js";
+import { abrirRedefinicaoDeSenha, validarCodigoDeRecuperacao, informarNovaSenha, confirmarRedefinicao, conferirRedefinicaoConcluida, conferirCodigoInvalido } from "../funcoes/acesso-cdu.js";
 import {
   prepararRecuperacaoDeAcesso,
   abrirFormularioDeRecuperacao,
@@ -8,17 +8,37 @@ import {
 } from "../funcoes/cdu.js";
 
 describe("CDU-04 - Solicitar recuperação de acesso", () => {
-  it("redefine a senha pelo token recebido e orienta voltar ao login", () => {
+  it("redefine a senha após validar o código recebido", () => {
     abrirRedefinicaoDeSenha();
+    validarCodigoDeRecuperacao();
     informarNovaSenha();
     confirmarRedefinicao();
     conferirRedefinicaoConcluida();
   });
-  it("informa quando o link de redefinição expirou", () => {
-    abrirRedefinicaoDeSenha({ expirado: true });
+
+  it("permite mostrar e ocultar cada senha na redefinição", () => {
+    abrirRedefinicaoDeSenha();
+    validarCodigoDeRecuperacao();
     informarNovaSenha();
-    confirmarRedefinicao();
-    conferirLinkExpirado();
+
+    cy.get('.login-fields button[aria-label="Mostrar senha"]').first().click();
+    cy.get("#nova-senha")
+      .should("have.attr", "type", "text")
+      .and("have.value", "NovaSenhaSintetica123!");
+    cy.get("#confirmar-senha")
+      .should("have.attr", "type", "password")
+      .and("have.value", "NovaSenhaSintetica123!");
+
+    cy.get('.login-fields button[aria-label="Mostrar senha"]').click();
+    cy.get("#confirmar-senha").should("have.attr", "type", "text");
+    cy.get('.login-fields button[aria-label="Ocultar senha"]').first().click();
+    cy.get("#nova-senha").should("have.attr", "type", "password");
+    cy.get("#confirmar-senha").should("have.attr", "type", "text");
+  });
+
+  it("informa quando o código de recuperação é inválido ou expirou", () => {
+    abrirRedefinicaoDeSenha({ codigoInvalido: true });
+    conferirCodigoInvalido();
   });
   it("apresenta resposta neutra ao solicitar a redefinição da senha", () => {
     prepararRecuperacaoDeAcesso();

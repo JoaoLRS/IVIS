@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, ref } from "vue";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -9,8 +9,10 @@ import {
   History,
   MessageSquareText,
   TrendingUp,
+  Trophy,
 } from "lucide-vue-next";
 import { useEstadoAplicacao } from "../estados/estadoAplicacao";
+import { listarDesafios, type CartaoDesafio } from "../servicos/desafios";
 
 const estado = useEstadoAplicacao();
 const totalTreinos = computed(() => estado.historico.length);
@@ -31,6 +33,11 @@ const variacaoRecente = computed(() => {
   return (maisRecente.nota ?? 0) - (anterior.nota ?? 0);
 });
 const ultimoTreino = computed(() => estado.historico[0] ?? null);
+const desafiosHoje = ref<CartaoDesafio[]>([]);
+onMounted(async () => {
+  try { desafiosHoje.value = await listarDesafios(); }
+  catch { /* A seção não bloqueia a página inicial quando o serviço está indisponível. */ }
+});
 </script>
 
 <template>
@@ -53,6 +60,20 @@ const ultimoTreino = computed(() => estado.historico[0] ?? null);
         <MessageSquareText :size="25" />
         <span>Pratique<br />uma resposta por vez</span>
       </div>
+    </div>
+  </section>
+
+  <section v-if="desafiosHoje.length" class="home-section daily-home" aria-label="Desafios de hoje">
+    <div class="home-section-heading">
+      <div><span class="home-section-kicker">PRATIQUE COM CÓDIGO</span><h2>Desafios de hoje</h2></div>
+      <p>Um problema por tecnologia, 20 minutos e até 300 pontos.</p>
+    </div>
+    <div class="daily-home-grid">
+      <RouterLink v-for="item in desafiosHoje" :key="item.tecnologia" class="daily-home-card" :to="`/desafios/${item.tecnologia}`">
+        <span class="daily-home-icon"><Trophy :size="21" /></span>
+        <span class="daily-home-copy"><small>{{ item.tecnologia.toUpperCase() }}</small><strong>{{ item.titulo }}</strong><span>{{ item.situacao === 'CONCLUIDO' ? `${item.pontos} pontos` : item.situacao === 'DISPONIVEL' ? 'Disponível para começar' : 'Continuar seu desafio' }}</span></span>
+        <ArrowRight :size="18" />
+      </RouterLink>
     </div>
   </section>
 
@@ -93,6 +114,14 @@ const ultimoTreino = computed(() => estado.historico[0] ?? null);
         <span class="home-action-copy">
           <strong>Adicionar habilidade</strong>
           <small>{{ estado.habilidades.length }} no seu perfil</small>
+        </span>
+        <ArrowRight :size="17" />
+      </RouterLink>
+      <RouterLink class="home-action-card" to="/metas">
+        <span class="home-action-icon"><TrendingUp :size="19" /></span>
+        <span class="home-action-copy">
+          <strong>Metas por habilidade</strong>
+          <small>Defina uma nota e acompanhe sua evolução</small>
         </span>
         <ArrowRight :size="17" />
       </RouterLink>
@@ -185,6 +214,7 @@ const ultimoTreino = computed(() => estado.historico[0] ?? null);
 </template>
 
 <style scoped>
+.daily-home{margin:0 0 30px}.daily-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.daily-home-card{display:flex;align-items:center;gap:15px;padding:20px;border:1px solid #e1e2ee;border-radius:14px;background:#fff;color:#171b3a;text-decoration:none}.daily-home-card:hover{border-color:#6d5ce1;color:#171b3a;box-shadow:0 8px 22px #30278812}.daily-home-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:#f0edff;color:#5d4bd2}.daily-home-copy{display:flex;flex:1;flex-direction:column;gap:4px}.daily-home-copy small{font-size:.7rem;font-weight:800;letter-spacing:.08em;color:#5d4bd2}.daily-home-copy strong{font-size:.95rem}.daily-home-copy>span{color:#6c7389;font-size:.8rem}@media(max-width:700px){.daily-home-grid{grid-template-columns:1fr}}
 .home-hero {
   position: relative;
   display: flex;
@@ -305,6 +335,10 @@ const ultimoTreino = computed(() => estado.historico[0] ?? null);
 
 .home-progress {
   margin-bottom: 34px;
+}
+
+.home-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .progress-card,

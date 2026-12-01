@@ -7,6 +7,11 @@ from app.servico import ServicoIA
 
 CHAVE_TESTE = "chave-de-teste-com-mais-de-32-caracteres"
 cliente = TestClient(app)
+INTERACAO_AVALIACAO = {
+    "numero": 1,
+    "pergunta": "Como usa Python?",
+    "resposta": "Uso funções para organizar o código.",
+}
 
 
 def setup_function() -> None:
@@ -68,7 +73,7 @@ def test_rota_pergunta_usa_provedor_injetado(monkeypatch) -> None:
         "vaga": None,
         "interacoes": [],
         "numero_pergunta": 1,
-        "total_perguntas": 3,
+        "total_perguntas": 5,
     }
     resposta_provedor = {
         "pergunta": {"texto": "Pergunta do provedor"},
@@ -100,15 +105,63 @@ def test_rota_pergunta_usa_provedor_injetado(monkeypatch) -> None:
     assert resposta.json() == resposta_provedor
 
 
+def test_rota_rejeita_pergunta_ja_apresentada(monkeypatch) -> None:
+    class ProvedorFalso:
+        async def gerar_pergunta(self, recebido):
+            return {
+                "pergunta": {"texto": recebido.interacoes[0].pergunta},
+                "versao_modelo": "fake-1",
+                "versao_prompt": "fake-prompt-1",
+            }
+
+        async def gerar_avaliacao(self, recebido):
+            raise AssertionError("Não deveria gerar avaliação neste teste.")
+
+    monkeypatch.setattr(rotas, "obter_servico_ativo", lambda: ServicoIA(ProvedorFalso()))
+    resposta = cliente.post(
+        "/v1/perguntas/gerar",
+        headers={"X-Chave-Servico": CHAVE_TESTE},
+        json={
+            "id_correlacao": "correlacao-repetida",
+            "tipo_contexto": "HABILIDADES",
+            "habilidades": [{"nome": "Java", "nivel": 2}],
+            "interacoes": [{
+                "numero": 1,
+                "pergunta": "Como implementar equals() e hashCode() em Java?",
+                "resposta": "Comparo os campos relevantes.",
+            }],
+            "numero_pergunta": 2,
+            "total_perguntas": 5,
+        },
+    )
+
+    assert resposta.status_code == 502
+    assert resposta.json()["codigo"] == "pergunta_repetida"
+
+
 def test_rota_avaliacao_usa_provedor_injetado(monkeypatch) -> None:
     resposta_provedor = {
         "nota": None,
-        "pontos_fortes": [],
-        "pontos_melhoria": [],
-        "avaliacoes_por_pergunta": [],
-        "avaliacao_qualitativa": False,
-        "nivel_confianca": "BAIXA",
-        "limitacoes": "Não há interações para avaliar.",
+        "pontos_fortes": ["A resposta menciona funções."],
+        "pontos_melhoria": ["Explique um exemplo de função."],
+        "avaliacoes_por_pergunta": [{
+            "numero": 1,
+            "pergunta": "Como usa Python?",
+            "criterios": [
+                {
+                    "criterio": criterio,
+                    "nota": 3,
+                    "justificativa": "A resposta atende parcialmente à pergunta.",
+                    "trecho_resposta": "Uso funções",
+                }
+                for criterio in ("CORRECAO_TECNICA", "COMPLETUDE", "CLAREZA")
+            ],
+            "nivel_confianca": "MEDIA",
+            "limitacao": "O exemplo prático não foi detalhado.",
+        }],
+        "avaliacao_qualitativa": True,
+        "nivel_confianca": "MEDIA",
+        "limitacoes": "O exemplo prático não foi detalhado.",
         "versao_modelo": "fake-1",
         "versao_prompt": "fake-prompt-1",
     }
@@ -119,6 +172,7 @@ def test_rota_avaliacao_usa_provedor_injetado(monkeypatch) -> None:
 
         async def gerar_avaliacao(self, recebido):
             assert recebido.id_correlacao == "correlacao-123"
+            assert recebido.interacoes[0].numero == 1
             return resposta_provedor
 
     monkeypatch.setattr(
@@ -134,12 +188,40 @@ def test_rota_avaliacao_usa_provedor_injetado(monkeypatch) -> None:
             "tipo_contexto": "HABILIDADES",
             "habilidades": [{"nome": "Python", "nivel": 4}],
             "vaga": None,
-            "interacoes": [],
+            "interacoes": [INTERACAO_AVALIACAO],
         },
     )
 
     assert resposta.status_code == 200
-    assert resposta.json() == resposta_provedor
+    assert resposta.json() == {
+        **resposta_provedor,
+        "nota": 60,
+        "avaliacoes_por_pergunta": [{
+            **resposta_provedor["avaliacoes_por_pergunta"][0],
+            "resposta_referencia": None,
+        }],
+    }
+
+
+def test_rota_avaliacao_rejeita_lista_de_interacoes_vazia(monkeypatch) -> None:
+    class ProvedorFalso:
+        async def gerar_avaliacao(self, recebido):
+            raise AssertionError("Entrada vazia não deve chamar o provedor.")
+
+    monkeypatch.setattr(rotas, "obter_servico_ativo", lambda: ServicoIA(ProvedorFalso()))
+    resposta = cliente.post(
+        "/v1/avaliacoes/gerar",
+        headers={"X-Chave-Servico": CHAVE_TESTE},
+        json={
+            "id_correlacao": "correlacao-123",
+            "tipo_contexto": "HABILIDADES",
+            "habilidades": [{"nome": "Python", "nivel": 4}],
+            "interacoes": [],
+        },
+    )
+
+    assert resposta.status_code == 422
+    assert resposta.json()["codigo"] == "sem_interacoes"
 
 
 def test_rota_avaliacao_rejeita_saida_invalida_do_provedor(monkeypatch) -> None:
@@ -169,7 +251,7 @@ def test_rota_avaliacao_rejeita_saida_invalida_do_provedor(monkeypatch) -> None:
             "tipo_contexto": "HABILIDADES",
             "habilidades": [{"nome": "Python", "nivel": 4}],
             "vaga": None,
-            "interacoes": [],
+            "interacoes": [INTERACAO_AVALIACAO],
         },
     )
 
@@ -199,7 +281,7 @@ def test_rota_pergunta_rejeita_texto_vazio_do_provedor(monkeypatch) -> None:
             "habilidades": [{"nome": "Python", "nivel": 4}],
             "interacoes": [],
             "numero_pergunta": 1,
-            "total_perguntas": 3,
+            "total_perguntas": 5,
         },
     )
 
@@ -220,8 +302,8 @@ def test_rota_rejeita_numero_de_pergunta_maior_que_total_sem_chamar_provedor(mon
             "tipo_contexto": "HABILIDADES",
             "habilidades": [{"nome": "Python", "nivel": 4}],
             "interacoes": [],
-            "numero_pergunta": 4,
-            "total_perguntas": 3,
+            "numero_pergunta": 6,
+            "total_perguntas": 5,
         },
     )
 
@@ -240,7 +322,7 @@ def test_operacao_indisponivel_sem_chave_nvidia() -> None:
             "vaga": None,
             "interacoes": [],
             "numero_pergunta": 1,
-            "total_perguntas": 3,
+            "total_perguntas": 5,
         },
     )
 

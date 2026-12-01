@@ -9,6 +9,7 @@ import {
 export const habilidadeDoCaminho = dadosCaminhoFeliz.habilidade;
 export const vagaDoCaminho = dadosCaminhoFeliz.vaga;
 let mensagensAnteriores = new Set();
+let codigoRecuperacao = "";
 
 export function marcarCaixaMailpit() {
   cy.request("http://127.0.0.1:8025/api/v1/messages").then(({ body }) => {
@@ -16,20 +17,53 @@ export function marcarCaixaMailpit() {
   });
 }
 
-export function conferirEmailNoMailpit(destinatario, assunto, trechoEsperado) {
-  cy.request("http://127.0.0.1:8025/api/v1/messages").then(({ body }) => {
+function obterEmailNoMailpit(destinatario, assunto) {
+  return cy.request("http://127.0.0.1:8025/api/v1/messages").then(({ body }) => {
     const mensagem = body.messages.find((item) =>
       !mensagensAnteriores.has(item.ID) &&
       item.Subject === assunto &&
       item.To.some((alvo) => alvo.Address === destinatario)
     );
     expect(mensagem, `e-mail ${assunto} para ${destinatario} no Mailpit`).to.exist;
-    cy.request(`http://127.0.0.1:8025/api/v1/message/${mensagem.ID}`).then(({ body: email }) => {
+    return cy.request(`http://127.0.0.1:8025/api/v1/message/${mensagem.ID}`)
+      .its("body");
+  });
+}
+
+export function conferirEmailNoMailpit(destinatario, assunto, trechoEsperado) {
+  obterEmailNoMailpit(destinatario, assunto).then((email) => {
       expect(email.Subject).to.eq(assunto);
       expect(email.To.some((alvo) => alvo.Address === destinatario)).to.be.true;
       expect(email.Text).to.be.a("string").and.not.be.empty;
-      if (trechoEsperado) expect(email.Text).to.include(trechoEsperado);
-    });
+      if (trechoEsperado instanceof RegExp) {
+        expect(email.Text).to.match(trechoEsperado);
+      } else if (trechoEsperado) {
+        expect(email.Text).to.include(trechoEsperado);
+      }
+  });
+}
+
+export function guardarCodigoRecuperacaoDoMailpit(destinatario) {
+  cy.visit("http://localhost:8025");
+  cy.origin("http://localhost:8025", { args: { destinatario } }, ({ destinatario }) => {
+    cy.get("a.message", { timeout: 30000 })
+      .filter((_, mensagem) =>
+        mensagem.textContent.includes(destinatario) &&
+        mensagem.textContent.includes("Redefinição de senha — IVIS"))
+      .first()
+      .click();
+    cy.contains("td", destinatario).should("be.visible");
+    cy.contains("td", "Redefinição de senha — IVIS").should("be.visible");
+    cy.get("#nav-plain-text .text-view")
+      .should("contain.text", "Use este código de 8 dígitos")
+      .invoke("text")
+      .then((texto) => {
+        const codigo = texto.match(/Use este código de 8 dígitos em até \d+ minutos:\s*(\d{8})/);
+        expect(codigo, "código de recuperação no e-mail").to.not.be.null;
+        return codigo[1];
+      });
+  }).then((codigo) => {
+    codigoRecuperacao = codigo;
   });
 }
 
@@ -44,9 +78,61 @@ export function abrirRecuperacaoDeSenhaAposCheckout(email) {
   cy.get(seletores.login.email).type(email);
 }
 
-export function solicitarRecuperacaoDeSenha() {
-  cy.contains("button", "Enviar instruções").click();
-  cy.contains("Se este e-mail estiver cadastrado").should("be.visible");
+export function solicitarRecuperacaoDeSenha(email) {
+  cy.contains("button", textos.login.enviarCodigo).click();
+  cy.location("pathname").should("eq", rotas.redefinirSenha);
+  cy.contains("h1", textos.login.conferirEmail).should("be.visible");
+  cy.contains(".recovery-email", email).should("be.visible");
+  cy.get(seletores.recuperacao.codigo).should("be.visible");
+}
+
+export function informarCodigoDeRecuperacao() {
+  expect(codigoRecuperacao, "código de recuperação capturado no Mailpit").to.match(/^\d{8}$/);
+  cy.get(seletores.recuperacao.codigo).type(codigoRecuperacao, { log: false });
+}
+
+export function voltarParaRedefinicaoDeSenha(email) {
+  cy.visit(rotas.redefinirSenha);
+  cy.get(seletores.recuperacao.email).type(email);
+}
+
+export function validarCodigoDeRecuperacao() {
+  cy.contains("button", textos.recuperacao.verificarCodigo).click();
+  cy.contains("h1", textos.recuperacao.criarNovaSenha).should("be.visible");
+}
+
+export function informarNovaSenha(senha = dadosCaminhoFeliz.senhaRedefinida) {
+  cy.get(seletores.recuperacao.novaSenha).type(senha, { log: false });
+  cy.get(seletores.recuperacao.confirmarSenha).type(senha, { log: false });
+}
+
+export function confirmarNovaSenha() {
+  cy.contains("button", textos.recuperacao.redefinirSenha).click();
+  cy.contains("h1", textos.recuperacao.senhaRedefinida).should("be.visible");
+}
+
+export function voltarAoLoginAposRedefinicao() {
+  cy.contains("a", textos.recuperacao.entrarNaConta).click();
+  cy.location("pathname").should("eq", rotas.login);
+}
+
+export function informarCredenciaisDeLogin(email, senha) {
+  cy.get(seletores.login.email).clear().type(email);
+  cy.get(seletores.login.senha).clear().type(senha, { log: false });
+}
+
+export function tentarAutenticacao() {
+  cy.contains("button", textos.login.entrar).click();
+}
+
+export function conferirSenhaAntigaRecusada() {
+  cy.location("pathname").should("eq", rotas.login);
+  cy.contains('[role="status"]', "E-mail ou senha inválidos.").should("be.visible");
+}
+
+export function conferirLoginComNovaSenha(nome) {
+  cy.location("pathname").should("eq", rotas.inicioAluno);
+  cy.contains(textos.areaAluno.saudacao(nome)).should("be.visible");
 }
 
 export function conferirFormularioDeCadastroDoAluno() {
@@ -140,11 +226,14 @@ export function conferirAreaDoAluno(nome) {
 
 export function abrirEdicaoDosDadosDaConta() {
   cy.get(seletores.navegacao.perfilConta).click();
+  cy.contains(seletores.navegacao.dadosConta, textos.conta.meusDados).click();
 }
 
 export function conferirTelaDeEdicaoDosDadosDoAluno() {
   cy.location("pathname").should("eq", rotas.conta);
   cy.contains("h1", textos.conta.tituloAluno).should("be.visible");
+  cy.contains("h2", "Informações pessoais").should("be.visible");
+  cy.get(seletores.conta.telefone).should("be.visible");
 }
 
 export function alterarTelefoneDoAluno(telefone) {
@@ -182,7 +271,10 @@ export function conferirTelaMinhasHabilidades() {
 }
 
 export function abrirFormularioDeHabilidade() {
-  cy.contains("button", textos.habilidades.adicionar).click();
+  cy.contains(
+    seletores.estadoVazio.acao,
+    textos.habilidades.adicionarPrimeira,
+  ).click();
 }
 
 export function informarNomeDaHabilidade(nome = habilidadeDoCaminho.nome) {
@@ -212,6 +304,7 @@ export function conferirHabilidadeCadastrada(
 ) {
   cy.contains(classes.cartaoHabilidade, habilidade.nome).should("be.visible");
   cy.contains(classes.cartaoHabilidade, habilidade.categoria).should("be.visible");
+  cy.get(seletores.habilidade.botaoAdicionar).should("be.visible");
 }
 
 export function abrirVagasDeInteresse() {
@@ -223,7 +316,7 @@ export function conferirTelaDeVagasDeInteresse() {
 }
 
 export function abrirFormularioDeVaga() {
-  cy.contains("button", textos.vagas.adicionar).click();
+  cy.contains(seletores.estadoVazio.acao, textos.vagas.adicionarPrimeira).click();
 }
 
 export function informarTituloDaVaga(titulo = vagaDoCaminho.titulo) {
@@ -254,6 +347,7 @@ export function conferirVagaCadastrada(vaga = vagaDoCaminho) {
   cy.contains(classes.cartaoVaga, vaga.titulo)
     .should("contain", vaga.empresa)
     .and("be.visible");
+  cy.get(seletores.vaga.botaoAdicionar).should("be.visible");
 }
 
 export function abrirTelaDeTreinos() {
@@ -286,6 +380,12 @@ export function conferirContextoDaVagaNoTreino(vaga = vagaDoCaminho) {
   ).should("be.visible");
 }
 
+export function selecionarQuantidadeDePerguntas(quantidade = dadosCaminhoFeliz.totalPerguntas) {
+  cy.get(seletores.treino.quantidadePerguntas(quantidade))
+    .check({ force: true })
+    .should("be.checked");
+}
+
 export function iniciarEntrevistaComIa() {
   cy.contains("button", textos.treino.iniciarEntrevista).click();
 }
@@ -294,9 +394,15 @@ export function conferirPerguntaDaIa(numero) {
   cy.contains(seletores.treino.progressoPergunta, textos.treino.pergunta(numero), {
     timeout: 120000,
   }).should("be.visible");
+  cy.get(seletores.treino.cronometro)
+    .should("be.visible")
+    .invoke("text")
+    .should("match", /0[0-3]:[0-5]\d/);
   cy.get(seletores.treino.mensagem).last().find("p").should(($pergunta) => {
     expect($pergunta.text().trim()).not.to.be.empty;
   });
+  cy.get(seletores.treino.resposta).should("have.attr", "maxlength", "4000");
+  cy.get(seletores.treino.contadorCaracteres).should("contain", "4000 caracteres restantes");
 }
 
 export function responderPerguntaDaIa() {
@@ -318,8 +424,14 @@ export function responderPerguntaDaIa() {
   });
 }
 
-export function enviarRespostaDoTreino() {
+export function enviarRespostaDoTreino(quantidadePerguntasEsperada) {
+  cy.intercept("POST", "**/api/v1/treinos/*/respostas").as("respostaTreinoReal");
   cy.contains("button", textos.treino.enviarResposta).click();
+  cy.wait("@respostaTreinoReal", { responseTimeout: 140000 }).then(({ response }) => {
+    expect(response?.statusCode, "status da resposta do treino no backend").to.eq(200);
+    expect(response?.body?.perguntas?.length, "quantidade de perguntas retornadas pelo backend")
+      .to.be.at.least(quantidadePerguntasEsperada);
+  });
 }
 
 export function conferirTreinoProntoParaFinalizar() {
@@ -331,12 +443,14 @@ export function conferirTreinoProntoParaFinalizar() {
 export function finalizarTreino() {
   cy.intercept("POST", "**/api/v1/treinos/*/concluir").as("concluirTreinoReal");
   cy.contains(seletores.treino.finalizar, textos.treino.finalizar).click();
+  cy.get('[role="status"].global-loading-overlay').should("be.visible")
+    .and("contain", "Avaliando a sua").and("contain", "entrevista");
+  cy.wait("@concluirTreinoReal", { responseTimeout: 650000 }).then(({ response }) => {
+    expect(response?.statusCode, "status da conclusão do treino no backend").to.eq(200);
+  });
 }
 
 export function conferirFeedbackDoTreino(vaga = vagaDoCaminho) {
-  cy.wait("@concluirTreinoReal", { timeout: 120000 }).then(({ response }) => {
-    expect(response?.statusCode, "status da conclusão do treino no backend").to.eq(200);
-  });
   cy.location("pathname", { timeout: 30000 }).should("eq", rotas.feedback);
   cy.contains("h1", textos.feedback.titulo).should("be.visible");
   cy.contains(
@@ -344,6 +458,10 @@ export function conferirFeedbackDoTreino(vaga = vagaDoCaminho) {
     textos.historico.contextoResumo(vaga.titulo, vaga.empresa),
   ).should("be.visible");
   cy.get(seletores.treino.nota).invoke("text").should("match", /^\d{1,3}$/);
+  cy.contains(".feedback-summary-group", "Pontos fortes").should("be.visible");
+  cy.contains(".feedback-summary-group", "Próximos passos").should("be.visible");
+  cy.contains(".feedback-answer-card", "Respostas corretas").should("be.visible");
+  cy.contains(".feedback-answer-card", "Respostas a revisar").should("be.visible");
 }
 
 export function abrirHistoricoPeloFeedback() {

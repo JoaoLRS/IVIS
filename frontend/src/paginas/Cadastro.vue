@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { GraduationCap, LogOut, School } from "lucide-vue-next";
+import { Eye, EyeOff, GraduationCap, LogOut, School } from "lucide-vue-next";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useEstadoSessao } from "../estados/estadoSessao";
 import RequisitosSenha from "../componentes/RequisitosSenha.vue";
 import BootstrapCheck from "../componentes/BootstrapCheck.vue";
 import VisualEntrevista from "../componentes/VisualEntrevista.vue";
 import { senhaValida } from "../validacao/senha";
+import { telefoneValido } from "../validacao/telefone";
 
 type PerfilCadastro = "aluno" | "instituicao";
 
@@ -23,6 +24,8 @@ const telefone = ref("");
 const endereco = ref("");
 const senha = ref("");
 const confirmarSenha = ref("");
+const mostrarSenha = ref(false);
+const mostrarConfirmacao = ref(false);
 const mensagem = ref("");
 const processando = ref(false);
 const cadastroConcluido = ref(false);
@@ -77,6 +80,10 @@ function mensagemErro(erro: unknown) {
 async function enviarCadastro() {
   mensagem.value = "";
   cadastroConcluido.value = false;
+  if (!telefoneValido(telefone.value)) {
+    mensagem.value = "Informe um telefone válido com DDD (fixo ou celular).";
+    return;
+  }
   if (!senhaValida(senha.value)) {
     mensagem.value =
       "A senha ainda não atende a todos os requisitos informados.";
@@ -288,18 +295,20 @@ async function continuarAposCadastro() {
             <label class="form-label" for="telefone-cadastro"
               >Telefone
               <span class="campo-obrigatorio" aria-hidden="true">*</span
-              ><BootstrapCheck v-if="preenchido(telefone)" class="campo-valido"
+              ><BootstrapCheck v-if="telefoneValido(telefone)" class="campo-valido"
             /></label>
             <input
               id="telefone-cadastro"
               v-model="telefone"
               class="form-control"
               type="tel"
+              inputmode="tel"
               autocomplete="tel"
               placeholder="(00) 00000-0000"
               maxlength="30"
               required
             />
+            <small v-if="telefone && !telefoneValido(telefone)" class="text-danger">Informe um telefone com DDD válido.</small>
           </div>
 
           <div>
@@ -361,18 +370,30 @@ async function continuarAposCadastro() {
                 <span class="campo-obrigatorio" aria-hidden="true">*</span
                 ><BootstrapCheck v-if="senhaValida(senha)" class="campo-valido"
               /></label>
-              <input
-                id="senha-cadastro"
-                v-model="senha"
-                class="form-control"
-                type="password"
-                placeholder="Crie uma senha"
-                autocomplete="new-password"
-                minlength="8"
-                maxlength="128"
-                aria-describedby="requisitos-senha-cadastro"
-                required
-              />
+              <div class="password-field">
+                <input
+                  id="senha-cadastro"
+                  v-model="senha"
+                  class="form-control"
+                  :type="mostrarSenha ? 'text' : 'password'"
+                  placeholder="Crie uma senha"
+                  autocomplete="new-password"
+                  minlength="8"
+                  maxlength="128"
+                  aria-describedby="requisitos-senha-cadastro"
+                  required
+                />
+                <button
+                  class="password-toggle"
+                  type="button"
+                  :aria-label="mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'"
+                  :aria-pressed="mostrarSenha"
+                  @click="mostrarSenha = !mostrarSenha"
+                >
+                  <EyeOff v-if="mostrarSenha" :size="18" aria-hidden="true" />
+                  <Eye v-else :size="18" aria-hidden="true" />
+                </button>
+              </div>
             </div>
             <div>
               <label class="form-label" for="confirmar-senha">
@@ -383,21 +404,39 @@ async function continuarAposCadastro() {
                   class="campo-valido"
                 />
               </label>
-              <input
-                id="confirmar-senha"
-                v-model="confirmarSenha"
-                class="form-control"
-                type="password"
-                placeholder="Digite novamente"
-                autocomplete="new-password"
-                minlength="8"
-                maxlength="128"
-                :aria-invalid="Boolean(erroConfirmacao)"
-                :aria-describedby="
-                  erroConfirmacao ? 'erro-confirmacao' : undefined
-                "
-                required
-              />
+              <div class="password-field">
+                <input
+                  id="confirmar-senha"
+                  v-model="confirmarSenha"
+                  class="form-control"
+                  :type="mostrarConfirmacao ? 'text' : 'password'"
+                  placeholder="Digite novamente"
+                  autocomplete="new-password"
+                  minlength="8"
+                  maxlength="128"
+                  :aria-invalid="Boolean(erroConfirmacao)"
+                  :aria-describedby="
+                    erroConfirmacao ? 'erro-confirmacao' : undefined
+                  "
+                  required
+                />
+                <button
+                  class="password-toggle"
+                  type="button"
+                  :aria-label="
+                    mostrarConfirmacao ? 'Ocultar senha' : 'Mostrar senha'
+                  "
+                  :aria-pressed="mostrarConfirmacao"
+                  @click="mostrarConfirmacao = !mostrarConfirmacao"
+                >
+                  <EyeOff
+                    v-if="mostrarConfirmacao"
+                    :size="18"
+                    aria-hidden="true"
+                  />
+                  <Eye v-else :size="18" aria-hidden="true" />
+                </button>
+              </div>
               <p
                 v-if="erroConfirmacao"
                 id="erro-confirmacao"

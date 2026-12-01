@@ -4,7 +4,6 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useEstadoAplicacao } from "../estados/estadoAplicacao";
 import CabecalhoPagina from "../componentes/CabecalhoPagina.vue";
-import Etiqueta from "../componentes/Etiqueta.vue";
 const roteador = useRouter();
 const rota = useRoute();
 const estado = useEstadoAplicacao();
@@ -17,7 +16,28 @@ const treino = computed(() => {
 const avaliacoesPorPergunta = computed(
   () => treino.value?.avaliacoesPorPergunta ?? [],
 );
-const temResumo = computed(() => Boolean(treino.value?.pontosFortes && treino.value?.melhorias));
+const artefatoFeedback = /\*\*\s*note\s*:|json de sa[ií]da|[a-zà-ÿ0-9]+(?:_[a-zà-ÿ0-9]+){2,}/i;
+function itensValidos(itens: string[]) {
+  return itens.map((item) => item.trim()).filter((item) =>
+    item.length > 0 && !["N/A", "NA", "N.D.", "-"].includes(item.toUpperCase())
+    && !/^[)\]}]/.test(item) && !artefatoFeedback.test(item));
+}
+const pontosFortes = computed(() => itensValidos(
+  treino.value?.pontosFortesItens ?? (treino.value?.pontosFortes ? [treino.value.pontosFortes] : []),
+));
+const melhorias = computed(() => itensValidos(
+  treino.value?.melhoriasItens ?? (treino.value?.melhorias ? [treino.value.melhorias] : []),
+));
+const temResumo = computed(() => pontosFortes.value.length > 0 || melhorias.value.length > 0);
+const analisesPorPergunta = computed(() => treino.value?.analisesPorPergunta ?? []);
+const respostasCorretas = computed(() => analisesPorPergunta.value.filter(
+  (item) => item.situacao === "CORRETA",
+));
+const respostasARevisar = computed(() => analisesPorPergunta.value.filter(
+  (item) => ["PARCIAL", "INCORRETA", "NAO_RESPONDIDA"].includes(item.situacao),
+));
+const analiseLegada = computed(() => !analisesPorPergunta.value.length
+  || analisesPorPergunta.value.every((item) => item.situacao === "SEM_ANALISE"));
 const nomesCriterios = {
   CORRECAO_TECNICA: "Correção técnica",
   COMPLETUDE: "Completude",
@@ -36,121 +56,94 @@ function confiancaEmPortugues(nivel?: "BAIXA" | "MEDIA" | "ALTA") {
 <template>
   <CabecalhoPagina
     titulo="Feedback da entrevista"
-    :descricao="`${treino?.titulo ?? 'Treinamento'} · ${treino?.contexto ?? ''}`"
+    :descricao="treino ? `${treino.titulo} · ${treino.contexto}` : 'Consulte o resultado do seu último treino.'"
   />
-  <div class="row g-3">
-    <div class="col-md-4">
-      <section class="card score-card h-100">
-        <div class="card-body text-center">
-          <div class="eyebrow">
-            {{
-              !treino
-                ? "SEM RESULTADO"
-                : treino.avaliacaoQualitativa
-                  ? "ÍNDICE DE REFERÊNCIA"
-                  : "RESULTADO DEMONSTRATIVO"
-            }}
+  <div class="feedback-page">
+    <h2 class="feedback-section-title">Como foi sua entrevista</h2>
+    <div class="feedback-overview">
+      <section class="feedback-score-panel" aria-label="Pontuação da entrevista">
+        <span class="feedback-panel-label">Pontuação</span>
+        <div class="score-ring" :style="{ '--score': `${treino?.nota ?? 0}%` }">
+          <div><strong>{{ treino?.nota ?? "—" }}</strong><small>de 100 pontos</small></div>
+        </div>
+        <p v-if="treino">Perguntas sem resposta recebem zero. Use a nota junto das orientações ao lado.</p>
+        <p v-else>Conclua um treino para ver sua pontuação.</p>
+      </section>
+
+      <section class="feedback-summary-panel" aria-label="Resumo da entrevista">
+        <div v-if="temResumo" class="feedback-summary-sections">
+          <div class="feedback-summary-group">
+            <h3><span class="point-icon"><Check :size="17" /></span> Pontos fortes</h3>
+            <ul v-if="pontosFortes.length">
+              <li v-for="(ponto, indice) in pontosFortes" :key="indice">{{ ponto }}</li>
+            </ul>
+            <p v-else>Não foi possível identificar pontos fortes com segurança neste treino.</p>
           </div>
-          <div
-            class="score-ring"
-            :style="{ '--score': `${treino?.nota ?? 0}%` }"
-          >
-            <div>
-              <strong>{{ treino?.nota ?? "—" }}</strong
-              ><small>pontos</small>
-            </div>
+          <div class="feedback-summary-group improvement">
+            <h3><span class="point-icon"><ArrowUpRight :size="17" /></span> Próximos passos</h3>
+            <ul v-if="melhorias.length">
+              <li v-for="(ponto, indice) in melhorias" :key="indice">{{ ponto }}</li>
+            </ul>
+            <p v-else>Revise as perguntas e pratique respostas com exemplos concretos.</p>
           </div>
-          <Etiqueta
-            :tom="
-              !treino
-                ? 'neutral'
-                : treino.avaliacaoQualitativa
-                  ? 'green'
-                  : 'orange'
-            "
-          >
-            {{
-              !treino
-                ? "Nenhum treino selecionado"
-                : treino.avaliacaoQualitativa
-                  ? "Rubrica aplicada"
-                    : temResumo
-                      ? "Feedback resumido"
-                      : "Sem avaliação qualitativa"
-            }}
-          </Etiqueta>
-          <p>
-            {{
-              !treino
-                ? "Conclua um treino para ver o resultado."
-                : treino.avaliacaoQualitativa
-                  ? "Índice calculado pela média dos critérios, não é garantia de acerto."
-                  : "A nota demonstrativa não mede a qualidade nem a correção das respostas."
-            }}
-          </p>
+        </div>
+        <p v-else class="feedback-summary-empty">O resumo desta avaliação não ficou disponível. Você pode consultar a pontuação e fazer outro treino.</p>
+        <div v-if="treino" class="feedback-meta">
+          <span><Clock3 :size="16" /> {{ treino.duracao }}</span>
+          <span><CheckCircle2 :size="16" /> {{ treino.contexto }}</span>
         </div>
       </section>
     </div>
-    <div class="col-md-8">
-      <section class="card h-100">
-        <div class="card-body feedback-body">
-          <div class="eyebrow">ANÁLISE DA ENTREVISTA</div>
-          <h2>Resumo da sua entrevista</h2>
-          <div v-if="temResumo" class="feedback-point">
-            <span class="point-icon"><Check :size="15" /></span>
-            <div>
-              <strong>Seus pontos fortes</strong>
-              <p>
-                {{
-                  treino?.pontosFortes ??
-                  "Conclua um treino para registrar o feedback."
-                }}
-              </p>
-            </div>
-          </div>
-          <div
-            v-if="temResumo"
-            class="feedback-point improvement"
-          >
-            <span class="point-icon"><ArrowUpRight :size="15" /></span>
-            <div>
-              <strong>Para continuar evoluindo</strong>
-              <p>
-                {{
-                  treino?.melhorias ??
-                  "Continue praticando e usando exemplos concretos nas respostas."
-                }}
-              </p>
-            </div>
-          </div>
-          <p v-else class="feedback-disclaimer">
-            A avaliação qualitativa não está disponível neste modo. Ative um
-            provedor de IA para analisar os critérios e gerar feedback.
-          </p>
-          <div class="feedback-meta">
-            <span><Clock3 :size="14" /> {{ treino?.duracao ?? "—" }}</span
-            ><span
-              ><CheckCircle2 :size="14" />
-              {{ treino?.contexto ?? "Sem contexto" }}</span
-            >
-          </div>
+    <div v-if="treino" class="feedback-answer-grid">
+      <section class="feedback-answer-card feedback-answer-card-correct">
+        <h2><Check :size="19" /> Respostas corretas</h2>
+        <p class="feedback-answer-intro">Perguntas em que sua resposta atendeu aos critérios técnicos e de completude.</p>
+        <div v-if="respostasCorretas.length" class="feedback-answer-list">
+          <article v-for="item in respostasCorretas" :key="item.numero">
+            <strong>Pergunta {{ item.numero }}</strong>
+            <p>{{ item.pergunta }}</p>
+            <p v-if="item.explicacao" class="feedback-answer-explanation">{{ item.explicacao }}</p>
+          </article>
         </div>
+        <p v-else class="feedback-answer-empty">{{ analiseLegada
+          ? 'O detalhamento por pergunta não foi registrado neste treino.'
+          : 'Nenhuma resposta foi classificada como correta neste treino.' }}</p>
+      </section>
+
+      <section class="feedback-answer-card feedback-answer-card-review">
+        <h2><ArrowUpRight :size="19" /> Respostas a revisar</h2>
+        <p class="feedback-answer-intro">Compare sua resposta com o que era esperado em cada pergunta.</p>
+        <div v-if="respostasARevisar.length" class="feedback-answer-list">
+          <article v-for="item in respostasARevisar" :key="item.numero">
+            <strong>Pergunta {{ item.numero }} · {{ item.situacao === 'PARCIAL' ? 'Parcialmente correta'
+              : item.situacao === 'NAO_RESPONDIDA' ? 'Não respondida' : 'Incorreta' }}</strong>
+            <p>{{ item.pergunta }}</p>
+            <details v-if="item.resposta" class="feedback-original-answer">
+              <summary>Ver sua resposta</summary>
+              <p>{{ item.resposta }}</p>
+            </details>
+            <p v-else class="feedback-original-answer">Você não enviou uma resposta para esta pergunta.</p>
+            <div class="feedback-reference-answer">
+              <strong>Resposta esperada</strong>
+              <p>{{ item.respostaEsperada || 'A resposta de referência não está disponível para esta pergunta.' }}</p>
+            </div>
+            <p v-if="item.explicacao" class="feedback-answer-explanation">{{ item.explicacao }}</p>
+          </article>
+        </div>
+        <p v-else class="feedback-answer-empty">{{ analiseLegada
+          ? 'O detalhamento por pergunta não foi registrado neste treino.'
+          : 'Não há respostas para revisar neste treino.' }}</p>
       </section>
     </div>
-  </div>
-  <section v-if="treino" class="card mt-3">
-    <div class="card-body">
-      <div class="eyebrow">CONFIANÇA E LIMITAÇÕES</div>
-      <p class="feedback-disclaimer">
-        A confiança é uma estimativa qualitativa não calibrada. A IA pode errar;
-        confirme conteúdos técnicos em fontes confiáveis.
-      </p>
-      <div class="feedback-confidence">
-        <strong>Confiança indicada: {{ confiancaEmPortugues(treino.nivelConfianca) }}</strong>
-        <p>{{ treino.limitacoes ?? "Não há detalhes adicionais de limitação." }}</p>
+    <section v-if="treino?.nivelConfianca || treino?.limitacoes" class="card mt-3">
+      <div class="card-body">
+        <h2 class="feedback-detail-title">Confiança e limites da avaliação</h2>
+        <div class="feedback-confidence">
+          <strong v-if="treino.nivelConfianca">Confiança indicada: {{ confiancaEmPortugues(treino.nivelConfianca) }}</strong>
+          <p v-if="treino.limitacoes">{{ treino.limitacoes }}</p>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
   <section
     v-if="avaliacoesPorPergunta.length"
     class="card mt-3"
@@ -187,7 +180,7 @@ function confiancaEmPortugues(nivel?: "BAIXA" | "MEDIA" | "ALTA") {
           </div>
         </template>
         <p v-else class="feedback-disclaimer">
-          A rubrica não foi aplicada neste treino demonstrativo.
+          Os critérios desta pergunta não estão disponíveis neste resultado.
         </p>
         <div class="feedback-confidence">
           <strong>Confiança indicada: {{ confiancaEmPortugues(avaliacao.nivelConfianca) }}</strong>
@@ -196,7 +189,7 @@ function confiancaEmPortugues(nivel?: "BAIXA" | "MEDIA" | "ALTA") {
       </article>
     </div>
   </section>
-  <div class="d-flex justify-content-start gap-2 mt-4">
+  <div class="feedback-actions d-flex justify-content-start gap-2 mt-4">
     <button
       class="btn btn-outline-secondary"
       @click="roteador.push('/historico')"
@@ -205,5 +198,6 @@ function confiancaEmPortugues(nivel?: "BAIXA" | "MEDIA" | "ALTA") {
     ><button class="btn btn-primary" @click="roteador.push('/treinos')">
       Fazer outro treino
     </button>
+  </div>
   </div>
 </template>

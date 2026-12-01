@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +40,7 @@ import tools.jackson.databind.ObjectMapper;
 @RestController
 @RequestMapping("/v1/treinos")
 public class TreinoController {
-    private static final int TOTAL_PERGUNTAS = 3;
+    private static final long PRAZO_PERGUNTA_SEGUNDOS = 180;
     private final TreinoRepository treinos;
     private final VagaInteresseRepository vagas;
     private final RequisitoVagaRepository requisitos;
@@ -68,15 +69,17 @@ public class TreinoController {
         UUID ativo = treinoAtivo(contaId);
         if (ativo != null) return sessao(ativo, contaId);
 
+        int totalPerguntas = quantidadeSelecionada(entrada);
         Contexto contexto = prepararContexto(contaId, entrada);
         GerarPerguntaResposta pergunta = clienteIa.gerarPergunta(new GerarPerguntaEntrada(
-                contexto.tipo(), contexto.habilidades(), contexto.vaga(), List.of(), 1, TOTAL_PERGUNTAS));
+                contexto.tipo(), contexto.habilidades(), contexto.vaga(), List.of(), 1, totalPerguntas));
         try {
             return transacao.execute(status -> {
                 UUID existente = treinoAtivo(contaId);
                 if (existente != null) return sessao(existente, contaId);
                 UUID treinoId = UUID.randomUUID();
-                treinos.criar(treinoId, contaId, contexto.vagaId(), contexto.tipo(), contexto.json());
+                treinos.criar(treinoId, contaId, contexto.vagaId(), contexto.tipo(), contexto.json(),
+                        totalPerguntas);
                 treinos.inserirPergunta(treinoId, 1, pergunta);
                 return sessao(treinoId, contaId);
             });
@@ -105,33 +108,62 @@ public class TreinoController {
         String resposta = entrada.resposta().trim();
         if (pergunta.resposta() != null) {
             if (!pergunta.resposta().equals(resposta)) throw conflito();
-            return sessao(treinoId, contaId);
+            return gerarProximaPergunta(treinoId, contaId, treino);
         }
+        if (pergunta.expiradaEm() != null || !Instant.now().isBefore(
+                pergunta.criadoEm().plusSeconds(PRAZO_PERGUNTA_SEGUNDOS))) throw prazoEsgotado();
         if (!"EM_ANDAMENTO".equals(treino.situacao())) throw conflito();
         List<Pergunta> perguntas = perguntas(treinoId);
         if (!perguntas.getLast().id().equals(pergunta.id())) throw conflito();
 
-        GerarPerguntaResposta proxima = null;
-        if (pergunta.numero() < TOTAL_PERGUNTAS) {
-            List<br.ivis.ai.dto.ContratoIa.Interacao> interacoes = interacoes(perguntas);
-            interacoes.add(new br.ivis.ai.dto.ContratoIa.Interacao(
-                    pergunta.numero(), pergunta.texto(), resposta));
-            proxima = clienteIa.gerarPergunta(new GerarPerguntaEntrada(
-                    treino.tipo(), habilidades(treino), vaga(treino), interacoes,
-                    pergunta.numero() + 1, TOTAL_PERGUNTAS));
-        }
-        GerarPerguntaResposta perguntaGerada = proxima;
-        return transacao.execute(status -> {
+        transacao.executeWithoutResult(status -> {
             String situacao = treinos.situacaoParaAtualizacao(treinoId, contaId);
             if (!"EM_ANDAMENTO".equals(situacao)) throw conflito();
             Pergunta atual = pergunta(treinoId, entrada.perguntaId());
             if (atual.resposta() != null) {
                 if (!atual.resposta().equals(resposta)) throw conflito();
-                return sessao(treinoId, contaId);
+                return;
             }
+            if (atual.expiradaEm() != null) throw prazoEsgotado();
             if (!perguntas(treinoId).getLast().id().equals(atual.id())) throw conflito();
             treinos.inserirResposta(atual.id(), resposta);
-            if (perguntaGerada != null) treinos.inserirPergunta(treinoId, atual.numero() + 1, perguntaGerada);
+        });
+        return gerarProximaPergunta(treinoId, contaId, treino);
+    }
+
+    @PostMapping("/{treinoId}/avancar")
+    public SessaoTreino avancar(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID treinoId) {
+        UUID contaId = contaId(jwt);
+        validarAlunoComAcesso(contaId);
+        Treino treino = treino(treinoId, contaId);
+        if (!"EM_ANDAMENTO".equals(treino.situacao())) throw conflito();
+        List<Pergunta> atuais = perguntas(treinoId);
+        Pergunta ultima = atuais.getLast();
+        if (ultima.expiradaEm() != null || ultima.resposta() != null)
+            return gerarProximaPergunta(treinoId, contaId, treino);
+        if (Instant.now().isBefore(ultima.criadoEm().plusSeconds(PRAZO_PERGUNTA_SEGUNDOS))) throw conflito();
+        boolean expirou = transacao.execute(status -> {
+            if (!"EM_ANDAMENTO".equals(treinos.situacaoParaAtualizacao(treinoId, contaId))) throw conflito();
+            if (!perguntas(treinoId).getLast().id().equals(ultima.id())) return false;
+            return treinos.expirarPergunta(ultima.id()) == 1;
+        });
+        if (!expirou || ultima.numero() == treino.totalPerguntas()) return sessao(treinoId, contaId);
+        return gerarProximaPergunta(treinoId, contaId, treino);
+    }
+
+    private SessaoTreino gerarProximaPergunta(UUID treinoId, UUID contaId, Treino treino) {
+        List<Pergunta> atuais = perguntas(treinoId);
+        Pergunta ultima = atuais.getLast();
+        if ((ultima.resposta() == null && ultima.expiradaEm() == null)
+                || ultima.numero() >= treino.totalPerguntas()) return sessao(treinoId, contaId);
+        GerarPerguntaResposta proxima = clienteIa.gerarPergunta(new GerarPerguntaEntrada(
+                treino.tipo(), habilidades(treino), vaga(treino), interacoes(atuais),
+                ultima.numero() + 1, treino.totalPerguntas()));
+        return transacao.execute(status -> {
+            if (!"EM_ANDAMENTO".equals(treinos.situacaoParaAtualizacao(treinoId, contaId))) throw conflito();
+            if (perguntas(treinoId).getLast().id().equals(ultima.id())) {
+                treinos.inserirPergunta(treinoId, ultima.numero() + 1, proxima);
+            }
             return sessao(treinoId, contaId);
         });
     }
@@ -144,8 +176,9 @@ public class TreinoController {
         if ("CONCLUIDO".equals(treino.situacao())) return resumo(treinoId, contaId);
         if (!"EM_ANDAMENTO".equals(treino.situacao())) throw conflito();
         List<Pergunta> perguntas = perguntas(treinoId);
-        if (perguntas.size() != TOTAL_PERGUNTAS
-                || perguntas.stream().anyMatch(item -> item.resposta() == null)) throw conflito();
+        if (perguntas.size() != treino.totalPerguntas()
+                || perguntas.stream().anyMatch(item -> item.resposta() == null
+                        && item.expiradaEm() == null)) throw conflito();
 
         GerarAvaliacaoResposta avaliacao = clienteIa.gerarAvaliacao(new GerarAvaliacaoEntrada(
                 treino.tipo(), habilidades(treino), vaga(treino), interacoes(perguntas)));
@@ -154,7 +187,8 @@ public class TreinoController {
             if ("CONCLUIDO".equals(situacao)) return resumo(treinoId, contaId);
             if (!"EM_ANDAMENTO".equals(situacao)) throw conflito();
             UUID avaliacaoId = UUID.randomUUID();
-            treinos.inserirAvaliacao(avaliacaoId, treinoId, avaliacao);
+            treinos.inserirAvaliacao(avaliacaoId, treinoId, avaliacao,
+                    serializar(avaliacao.avaliacoesPorPergunta()));
             treinos.inserirItens(avaliacaoId, "PONTO_FORTE", avaliacao.pontosFortes());
             treinos.inserirItens(avaliacaoId, "PONTO_MELHORIA", avaliacao.pontosMelhoria());
             treinos.concluir(treinoId);
@@ -201,12 +235,15 @@ public class TreinoController {
         if (!"HABILIDADES".equals(entrada.tipoContexto()) || entrada.vagaId() != null
                 || entrada.habilidades().isEmpty()
                 || entrada.habilidades().stream().distinct().count() != entrada.habilidades().size()) throw dadosInvalidos();
-        List<Habilidade> habilidades = habilidadesPerfil.findAllByContaAlunoIdOrderByNomeNormalizado(contaId).stream()
-                .map(item -> new Habilidade(item.getNome(), (int) item.getNivel()))
-                .filter(item -> entrada.habilidades().contains(item.nome())).toList();
+        var habilidadesSelecionadas = habilidadesPerfil.findAllByContaAlunoIdOrderByNomeNormalizado(contaId).stream()
+                .filter(item -> entrada.habilidades().contains(item.getNome())).toList();
+        List<Habilidade> habilidades = habilidadesSelecionadas.stream()
+                .map(item -> new Habilidade(item.getNome(), (int) item.getNivel())).toList();
         if (habilidades.size() != entrada.habilidades().size()) throw dadosInvalidos();
         registro.put("descricao", "Habilidades: " + String.join(", ", entrada.habilidades()));
         registro.put("habilidades", habilidades);
+        registro.put("objetosHabilidades", habilidadesSelecionadas.stream()
+                .map(item -> item.getId().toString()).toList());
         return new Contexto(TipoContexto.HABILIDADES, habilidades, null, null, serializar(registro));
     }
 
@@ -231,7 +268,7 @@ public class TreinoController {
                 ? habilidades(treino).stream().map(habilidade -> habilidade.nome()).toList()
                 : vaga(treino).requisitos();
         return new SessaoTreino(treinoId, treino.tipo().name(), treino.descricao(),
-                treino.vagaId(), nomes, perguntas, TOTAL_PERGUNTAS);
+                treino.vagaId(), nomes, perguntas, treino.totalPerguntas());
     }
 
     private List<Pergunta> perguntas(UUID treinoId) {
@@ -256,8 +293,9 @@ public class TreinoController {
     private static List<br.ivis.ai.dto.ContratoIa.Interacao> interacoes(List<Pergunta> perguntas) {
         List<br.ivis.ai.dto.ContratoIa.Interacao> itens = new ArrayList<>();
         for (Pergunta pergunta : perguntas) {
-            if (pergunta.resposta() != null) itens.add(new br.ivis.ai.dto.ContratoIa.Interacao(
-                    pergunta.numero(), pergunta.texto(), pergunta.resposta()));
+            if (pergunta.resposta() != null || pergunta.expiradaEm() != null)
+                itens.add(new br.ivis.ai.dto.ContratoIa.Interacao(
+                        pergunta.numero(), pergunta.texto(), pergunta.resposta() == null ? "" : pergunta.resposta()));
         }
         return itens;
     }
@@ -267,8 +305,31 @@ public class TreinoController {
         String titulo = treino.tipo() == TipoContexto.VAGA
                 ? "Entrevista · " + vaga(treino).titulo() : "Entrevista por habilidades";
         var avaliacao = treinos.avaliacao(treinoId);
+        List<AvaliacaoPergunta> detalhes = Arrays.asList(
+                json.readValue(avaliacao.detalhes(), AvaliacaoPergunta[].class));
+        Map<Integer, AvaliacaoPergunta> porNumero = new HashMap<>();
+        detalhes.forEach(item -> porNumero.put(item.numero(), item));
+        List<AnalisePergunta> analises = perguntas(treinoId).stream().map(pergunta -> {
+            AvaliacaoPergunta detalhe = porNumero.get(pergunta.numero());
+            if (detalhe == null) return new AnalisePergunta(pergunta.numero(), pergunta.texto(),
+                    pergunta.resposta(), "SEM_ANALISE", null, null);
+            if (pergunta.resposta() == null) return new AnalisePergunta(pergunta.numero(), pergunta.texto(),
+                    null, "NAO_RESPONDIDA", null, detalhe.respostaReferencia());
+            CriterioAvaliacao tecnica = detalhe.criterios().stream()
+                    .filter(item -> item.criterio() == CriterioRubrica.CORRECAO_TECNICA)
+                    .findFirst().orElse(null);
+            CriterioAvaliacao completude = detalhe.criterios().stream()
+                    .filter(item -> item.criterio() == CriterioRubrica.COMPLETUDE)
+                    .findFirst().orElse(null);
+            String situacao = tecnica == null || completude == null ? "SEM_ANALISE"
+                    : tecnica.nota() >= 4 && completude.nota() >= 4 ? "CORRETA"
+                    : tecnica.nota() >= 2 ? "PARCIAL" : "INCORRETA";
+            return new AnalisePergunta(pergunta.numero(), pergunta.texto(), pergunta.resposta(),
+                    situacao, tecnica == null ? null : tecnica.justificativa(), detalhe.respostaReferencia());
+        }).toList();
         return new Resumo(treinoId, titulo, treino.descricao(), avaliacao.nota(),
-                avaliacao.data(), avaliacao.pontosFortes(), avaliacao.pontosMelhoria());
+                avaliacao.data(), avaliacao.pontosFortes(), avaliacao.pontosMelhoria(),
+                avaliacao.avaliacaoQualitativa(), avaliacao.nivelConfianca(), avaliacao.limitacoes(), analises);
     }
 
     private void validarAlunoComAcesso(UUID contaId) {
@@ -277,20 +338,31 @@ public class TreinoController {
     }
 
     private static UUID contaId(Jwt jwt) { return UUID.fromString(jwt.getSubject()); }
+    private static int quantidadeSelecionada(Inicio entrada) {
+        if (entrada.totalPerguntas() == null) throw dadosInvalidos();
+        if (List.of(5, 10, 20).contains(entrada.totalPerguntas())) return entrada.totalPerguntas();
+        throw dadosInvalidos();
+    }
     private static ExcecaoNegocio dadosInvalidos() { return new ExcecaoNegocio(HttpStatus.BAD_REQUEST,
             "contexto_invalido", "O contexto informado para o treinamento é inválido."); }
     private static ExcecaoNegocio naoEncontrado() { return new ExcecaoNegocio(HttpStatus.NOT_FOUND,
             "treino_nao_encontrado", "Treinamento não encontrado."); }
     private static ExcecaoNegocio conflito() { return new ExcecaoNegocio(HttpStatus.CONFLICT,
             "estado_invalido", "O estado do treinamento mudou. Atualize a página e tente novamente."); }
+    private static ExcecaoNegocio prazoEsgotado() { return new ExcecaoNegocio(HttpStatus.CONFLICT,
+            "prazo_esgotado", "O tempo para responder esta pergunta terminou."); }
 
     public record Inicio(@NotBlank String tipoContexto, UUID vagaId,
-            @NotNull @Size(max=30) List<@NotBlank String> habilidades) { }
+            @NotNull @Size(max=30) List<@NotBlank String> habilidades,
+            @NotNull Integer totalPerguntas) { }
     public record Resposta(@NotNull UUID perguntaId, @NotBlank @Size(max=4000) String resposta) { }
     public record SessaoTreino(UUID id, String tipoContexto, String contexto, UUID vagaId,
             List<String> habilidades, List<Pergunta> perguntas, int totalPerguntas) { }
     public record Resumo(UUID id, String titulo, String contexto, int nota, Instant data,
-            List<String> pontosFortes, List<String> pontosMelhoria) { }
+            List<String> pontosFortes, List<String> pontosMelhoria, boolean avaliacaoQualitativa,
+            String nivelConfianca, String limitacoes, List<AnalisePergunta> analisesPorPergunta) { }
+    public record AnalisePergunta(int numero, String pergunta, String resposta, String situacao,
+            String explicacao, String respostaEsperada) { }
     private record Contexto(TipoContexto tipo, List<Habilidade> habilidades,
             Vaga vaga, UUID vagaId, String json) { }
 }

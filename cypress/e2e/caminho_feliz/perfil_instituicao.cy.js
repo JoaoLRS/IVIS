@@ -14,6 +14,7 @@ import {
   autenticarNaJornadaDaInstituicao,
   cadastrarAlunoDaInstituicao,
   conferirAlunoDaInstituicao,
+  consultarIndicadoresDaInstituicaoNoCaminhoFeliz,
   conferirAreaDaInstituicao,
   conferirOfertasDaInstituicao,
   conferirSaudacaoDoAlunoVinculado,
@@ -55,6 +56,10 @@ describe("jornada da instituição e do aluno vinculado", { testIsolation: false
     conferirAlunoDaInstituicao();
     recarregarAreaDaInstituicao();
     conferirAlunoDaInstituicao();
+  });
+
+  it("consulta os indicadores da turma sem avaliações para o aluno recém-vinculado", () => {
+    consultarIndicadoresDaInstituicaoNoCaminhoFeliz();
   });
 
   it("encerra a sessão e autentica o aluno com acesso institucional", () => {

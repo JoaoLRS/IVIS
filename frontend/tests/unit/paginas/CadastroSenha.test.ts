@@ -37,6 +37,7 @@ describe("senha no cadastro", () => {
     "bloqueia cadastro de %s com senha incompleta antes de chamar a API",
     async (tipo) => {
       const pagina = montarPagina(tipo);
+      await pagina.get("#telefone-cadastro").setValue("11999990000");
       await pagina.get("#senha-cadastro").setValue("Abcdefg1");
       await pagina.get("#confirmar-senha").setValue("Abcdefg1");
       await pagina.get("form").trigger("submit");
@@ -50,6 +51,7 @@ describe("senha no cadastro", () => {
 
   it("bloqueia senhas diferentes mesmo quando a senha atende aos requisitos", async () => {
     const pagina = montarPagina();
+    await pagina.get("#telefone-cadastro").setValue("11999990000");
     await pagina.get("#senha-cadastro").setValue("Abcdefg1!");
     await pagina.get("#confirmar-senha").setValue("Abcdefg2!");
 
@@ -68,9 +70,21 @@ describe("senha no cadastro", () => {
     expect(pagina.findAll(".password-requirement-met")).toHaveLength(5);
   });
 
+  it("bloqueia telefone inválido antes de enviar o cadastro", async () => {
+    const pagina = montarPagina();
+    await pagina.get("#telefone-cadastro").setValue("123");
+    await pagina.get("#senha-cadastro").setValue("Abcdefg1!");
+    await pagina.get("#confirmar-senha").setValue("Abcdefg1!");
+    await pagina.get("form").trigger("submit");
+
+    expect(pagina.get(".cadastro-message").text()).toContain("telefone válido");
+    expect(cadastrarAluno).not.toHaveBeenCalled();
+  });
+
   it("envia a senha válida e confirmada no cadastro do aluno", async () => {
     cadastrarAluno.mockResolvedValue(undefined);
     const pagina = montarPagina();
+    await pagina.get("#telefone-cadastro").setValue("11999990000");
     await pagina.get("#senha-cadastro").setValue("Abcdefg1!");
     await pagina.get("#confirmar-senha").setValue("Abcdefg1!");
     expect(pagina.find("#erro-confirmacao").exists()).toBe(false);

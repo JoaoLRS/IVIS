@@ -1,6 +1,6 @@
-# CDU-17 - Jornada feliz do aluno pagante
+# CDU-17 - Jornada feliz do aluno com plano individual
 
-Este caso de uso encadeia operações dos CDU-01, CDU-02, CDU-03, CDU-06, CDU-07, CDU-08, CDU-09, CDU-10, CDU-12 e CDU-14. Ele documenta a jornada ponta a ponta exercitada por [`perfil_aluno.cy.js`](../../cypress/e2e/caminho_feliz/perfil_aluno.cy.js), sem criar um requisito funcional novo.
+Este caso de uso encadeia operações dos CDU-01, CDU-02, CDU-03, CDU-06, CDU-07, CDU-08, CDU-09, CDU-10, CDU-12, CDU-14 e CDU-16. Ele documenta a jornada ponta a ponta exercitada por [`perfil_aluno.cy.js`](../../cypress/e2e/caminho_feliz/perfil_aluno.cy.js), sem criar um requisito funcional novo.
 
 ## Atores
 
@@ -23,7 +23,7 @@ Este caso de uso encadeia operações dos CDU-01, CDU-02, CDU-03, CDU-06, CDU-07
 7. O aluno cadastra uma habilidade com nome, categoria e nível (CDU-03).
 8. O aluno cadastra uma vaga de interesse com título, empresa, nível e requisitos (CDU-06).
 9. O aluno abre Treinamentos, escolhe o modo por vaga e seleciona a vaga cadastrada. O sistema apresenta a vaga como contexto do treino (CDU-07).
-10. O aluno inicia a entrevista com IA, responde às três perguntas e finaliza o treino. O sistema apresenta o feedback com a vaga e uma nota (CDU-07).
+10. O aluno escolhe 5 perguntas, inicia a entrevista com IA, responde a elas e finaliza o treino. O sistema apresenta o feedback com a vaga e uma nota (CDU-07).
 11. O aluno abre o histórico, encontra o treino concluído com contexto e nota e reabre seu feedback (CDU-08).
 
 ## Interrupções e exceções
@@ -41,7 +41,7 @@ Este caso de uso encadeia operações dos CDU-01, CDU-02, CDU-03, CDU-06, CDU-07
 
 ## Situação atual e cobertura
 
-O fluxo é exercitado pelo Cypress contra os serviços e o banco reais, sem interceptações que substituam respostas. O teste verifica os resultados visíveis de cada etapa, incluindo a nota e a reabertura do feedback; não verifica diretamente todos os registros de banco ou eventos de auditoria. A contratação continua acadêmica, sem cobrança real. A jornada depende de acesso ao provedor de IA configurado e dos dados de teste reservados para a suíte.
+O fluxo é exercitado pelo Cypress contra os serviços e o banco reais, sem interceptações que substituam respostas. O teste verifica os resultados visíveis de cada etapa, incluindo a nota e a reabertura do feedback, e consulta no Mailpit as mensagens de boas-vindas e de confirmação da contratação simulada. Não verifica diretamente todos os registros de banco ou eventos de auditoria. A contratação continua acadêmica, sem cobrança real. A jornada depende de acesso ao provedor de IA configurado e dos dados de teste reservados para a suíte.
 
 ## Diagrama de ações do ator
 
@@ -53,7 +53,7 @@ flowchart LR
     plano --> conta["Atualizar telefone e endereço"]
     conta --> habilidade["Cadastrar habilidade"]
     habilidade --> vaga["Cadastrar vaga"]
-    vaga --> treino["Responder a três perguntas da IA"]
+    vaga --> treino["Responder a cinco perguntas da IA"]
     treino --> feedback["Consultar feedback"]
     feedback --> historico["Reabrir feedback pelo histórico"]
 ```

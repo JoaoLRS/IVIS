@@ -61,6 +61,7 @@ import {
   selecionarNivelDaHabilidade,
   selecionarNivelDaVaga,
   selecionarModoTreinoPorVaga,
+  selecionarQuantidadeDePerguntas,
   selecionarOfertaIndividual,
   selecionarVagaDoTreino,
   vagaDoCaminho,
@@ -138,24 +139,52 @@ describe(
       conferirVagaCadastrada(vagaDoCaminho);
     });
 
-    it("realiza um treino com IA usando a vaga cadastrada", () => {
+    it("prepara a entrevista com IA usando a vaga cadastrada", () => {
       abrirTelaDeTreinos();
       conferirTelaDePreparacaoDoTreino();
       selecionarModoTreinoPorVaga();
       selecionarVagaDoTreino(vagaDoCaminho);
       conferirContextoDaVagaNoTreino(vagaDoCaminho);
+      selecionarQuantidadeDePerguntas(5);
       iniciarEntrevistaComIa();
       conferirPerguntaDaIa(1);
+    });
+
+    it("responde à primeira pergunta e recebe a segunda", () => {
       responderPerguntaDaIa();
-      enviarRespostaDoTreino();
+      enviarRespostaDoTreino(2);
       conferirPerguntaDaIa(2);
+    });
+
+    it("responde à segunda pergunta e recebe a terceira", () => {
       responderPerguntaDaIa();
-      enviarRespostaDoTreino();
+      enviarRespostaDoTreino(3);
       conferirPerguntaDaIa(3);
+    });
+
+    it("responde à terceira pergunta e recebe a quarta", () => {
       responderPerguntaDaIa();
-      enviarRespostaDoTreino();
+      enviarRespostaDoTreino(4);
+      conferirPerguntaDaIa(4);
+    });
+
+    it("responde à quarta pergunta e recebe a quinta", () => {
+      responderPerguntaDaIa();
+      enviarRespostaDoTreino(5);
+      conferirPerguntaDaIa(5);
+    });
+
+    it("responde à quinta pergunta e conclui a entrevista", () => {
+      responderPerguntaDaIa();
+      enviarRespostaDoTreino(5);
       conferirTreinoProntoParaFinalizar();
+    });
+
+    it("finaliza a entrevista e acompanha a avaliação", () => {
       finalizarTreino();
+    });
+
+    it("mostra a pontuação e o feedback por pergunta", () => {
       conferirFeedbackDoTreino(vagaDoCaminho);
     });
 

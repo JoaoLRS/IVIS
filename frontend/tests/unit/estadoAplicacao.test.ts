@@ -5,6 +5,7 @@ import {
   type TreinoPersistido,
 } from "../../src/servicos/historico";
 import {
+  avancarPerguntaExpirada,
   cancelarTreinoRemoto,
   concluirTreinoRemoto,
   consultarTreinoEmAndamento,
@@ -21,6 +22,7 @@ vi.mock("../../src/servicos/perfilAluno", () => ({
   listarVagas: vi.fn(),
 }));
 vi.mock("../../src/servicos/treinos", () => ({
+  avancarPerguntaExpirada: vi.fn(),
   cancelarTreinoRemoto: vi.fn(),
   concluirTreinoRemoto: vi.fn(),
   consultarTreinoEmAndamento: vi.fn(),
@@ -40,8 +42,10 @@ function sessao(respostas: Array<string | null> = [null]): SessaoTreino {
       numero: indice + 1,
       texto: `Pergunta ${indice + 1}`,
       resposta,
+      criadoEm: "2099-01-01T00:00:00Z",
+      expiradaEm: null,
     })),
-    totalPerguntas: 3,
+    totalPerguntas: 5,
   };
 }
 
@@ -49,6 +53,7 @@ describe("sessão de treino", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.mocked(iniciarTreinoRemoto).mockReset();
+    vi.mocked(avancarPerguntaExpirada).mockReset();
     vi.mocked(enviarRespostaTreino).mockReset();
     vi.mocked(concluirTreinoRemoto).mockReset();
     vi.mocked(cancelarTreinoRemoto).mockReset();
@@ -83,6 +88,7 @@ describe("sessão de treino", () => {
       tipoContexto: "VAGA",
       vagaId: "vaga-1",
       habilidades: [],
+      totalPerguntas: 5,
     });
     expect(estado.perguntasDoTreino).toEqual(["Pergunta 1"]);
     expect(estado.sessaoTreino?.perguntas[0].id).toBe("pergunta-1");
@@ -103,6 +109,21 @@ describe("sessão de treino", () => {
     expect(estado.respostas).toEqual(["Resposta 1"]);
     expect(estado.perguntaAtual).toBe(1);
     expect(estado.perguntasDoTreino).toEqual(["Pergunta 1", "Pergunta 2"]);
+  });
+
+  it("conta a pergunta expirada como concluída sem inventar uma resposta", async () => {
+    const primeira = sessao([null, null]);
+    primeira.perguntas[0].expiradaEm = "2026-11-28T12:03:00Z";
+    vi.mocked(iniciarTreinoRemoto).mockResolvedValue(primeira);
+    const estado = useEstadoAplicacao();
+
+    await estado.iniciarTreino(undefined, ["Vue.js"]);
+
+    expect(estado.respostas).toEqual([""]);
+    expect(estado.perguntaAtual).toBe(1);
+    vi.mocked(avancarPerguntaExpirada).mockResolvedValue(primeira);
+    await estado.avancarPergunta();
+    expect(avancarPerguntaExpirada).toHaveBeenCalledWith("treino-1");
   });
 
   it("carrega o histórico sem exigir dados de treino de um plano ativo", async () => {
@@ -156,7 +177,7 @@ describe("sessão de treino", () => {
   it("conclui pelo ID sem reenviar perguntas ou respostas", async () => {
     const estado = useEstadoAplicacao();
     vi.mocked(iniciarTreinoRemoto).mockResolvedValue(
-      sessao(["Resposta 1", "Resposta 2", "Resposta 3"]),
+      sessao(["Resposta 1", "Resposta 2", "Resposta 3", "Resposta 4", "Resposta 5"]),
     );
     const salvo: TreinoPersistido = {
       id: "treino-1",
@@ -213,7 +234,7 @@ describe("sessão de treino", () => {
     expect(estado.historico).toEqual([]);
   });
 
-  it("impede resposta sem sessão e conclusão antes das três respostas", async () => {
+  it("impede resposta sem sessão e conclusão antes das cinco respostas", async () => {
     const estado = useEstadoAplicacao();
     await expect(estado.responder("Resposta")).rejects.toThrow(
       "Não há uma resposta pendente",
@@ -227,7 +248,7 @@ describe("sessão de treino", () => {
 
   it("mantém o treino ativo quando a avaliação da IA falha", async () => {
     vi.mocked(iniciarTreinoRemoto).mockResolvedValue(
-      sessao(["R1", "R2", "R3"]),
+      sessao(["R1", "R2", "R3", "R4", "R5"]),
     );
     vi.mocked(concluirTreinoRemoto).mockRejectedValue(
       new Error("IA indisponível"),

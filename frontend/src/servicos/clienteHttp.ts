@@ -4,7 +4,12 @@ import { ref } from "vue";
 
 let tokenAcesso: string | null = null;
 export const requisicoesEmAndamento = ref(0);
+export const mensagemCarregamentoGlobal = ref("Carregando...");
 const requisicoesVisiveis = new WeakSet<InternalAxiosRequestConfig>();
+
+export function definirMensagemCarregamentoGlobal(mensagem?: string) {
+  mensagemCarregamentoGlobal.value = mensagem ?? "Carregando...";
+}
 
 function concluirCarregamento(config?: InternalAxiosRequestConfig) {
   if (config && requisicoesVisiveis.delete(config)) {
@@ -20,7 +25,9 @@ export const clienteHttp = axios.create({
 
 clienteHttp.interceptors.request.use((config) => {
   const caminho = (config.url ?? "").split("?")[0];
-  if (!["/v1/sessoes/csrf", "/v1/sessoes/renovacao", "/v1/sessoes/atividade", "/v1/senhas/redefinicao/autorizacao"].includes(caminho)) {
+  const silenciosa = (config.method === "get" && caminho.startsWith("/v1/desafios/tentativas/")) ||
+    (config.method === "put" && caminho.startsWith("/v1/desafios/tentativas/") && caminho.endsWith("/codigo"));
+  if (!silenciosa && !["/v1/sessoes/csrf", "/v1/sessoes/renovacao", "/v1/sessoes/atividade", "/v1/senhas/redefinicao/autorizacao"].includes(caminho)) {
     requisicoesVisiveis.add(config);
     requisicoesEmAndamento.value += 1;
   }

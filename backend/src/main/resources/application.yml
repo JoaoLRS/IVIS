@@ -64,7 +64,7 @@ ivis:
     url: ${IVIS_IA_URL:http://localhost:8000}
     chave-servico: ${IVIS_IA_CHAVE_SERVICO}
     timeout-pergunta: ${IVIS_IA_TIMEOUT_PERGUNTA:105s}
-    timeout-avaliacao: ${IVIS_IA_TIMEOUT_AVALIACAO:110s}
+    timeout-avaliacao: ${IVIS_IA_TIMEOUT_AVALIACAO:600s}
 
 logging:
   pattern:

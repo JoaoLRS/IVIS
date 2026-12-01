@@ -236,7 +236,9 @@ Depois de entrar, abra **Meu plano** no menu para consultar a modalidade, valida
 
 ## 6. Usar a área do aluno
 
-O menu lateral reúne **Meus treinos**, **Vagas de interesse**, **Minhas habilidades**, **Histórico**, **Meu plano** e os dados da conta.
+Use o switch **Tema escuro**, antes de **Minha conta** no cabeçalho, para alternar entre os temas claro e escuro. No celular, o switch aparece no menu. A escolha é lembrada neste navegador após recarregar a página.
+
+O menu lateral reúne **Meus treinos**, **Vagas de interesse**, **Minhas habilidades**, **Metas por habilidade**, **Histórico**, **Meu plano** e os dados da conta.
 
 ### Cadastrar habilidades
 
@@ -245,6 +247,14 @@ O menu lateral reúne **Meus treinos**, **Vagas de interesse**, **Minhas habilid
 3. Salve. Use as opções de edição ou exclusão para manter o perfil atualizado.
 
 Os níveis disponíveis vão de iniciante a especialista. As habilidades cadastradas podem ser selecionadas como contexto de um treino.
+
+### Acompanhar metas por habilidade
+
+1. Abra **Metas por habilidade** pelo menu **Seu desenvolvimento** ou pela página inicial.
+2. Escolha uma habilidade cadastrada, a nota que deseja alcançar (de 1 a 100) e um prazo de até um ano.
+3. Após concluir e receber a avaliação de um treino por habilidades, volte à página para ver sua melhor nota, o progresso e a situação da meta.
+
+O progresso considera apenas treinos por habilidades concluídos depois da criação da meta e até o prazo escolhido. A meta é concluída quando uma dessas notas atinge o valor desejado. Treinos por vaga e desafios diários não contam para essa meta.
 
 ### Cadastrar uma vaga de interesse
 
@@ -257,8 +267,8 @@ Os níveis disponíveis vão de iniciante a especialista. As habilidades cadastr
 
 1. Abra **Meus treinos** ou selecione **Iniciar treinamento** no menu.
 2. Escolha o contexto: habilidades do perfil ou uma vaga cadastrada. Selecione ao menos uma habilidade ou uma vaga.
-3. Pressione **Iniciar entrevista** e responda às perguntas, enviando cada resposta antes de avançar.
-4. O treino contém três perguntas. Depois de responder às três, selecione **Finalizar treino** para solicitar a avaliação.
+3. Escolha **5**, **10** ou **20 perguntas**. Cada pergunta permite até **3 minutos** para responder.
+4. Pressione **Iniciar entrevista** e envie cada resposta antes de avançar. Depois da última pergunta, selecione **Finalizar e ver feedback** para solicitar a avaliação.
 5. Consulte o feedback apresentado e acesse **Histórico** para abrir resultados de treinos concluídos.
 
 Se a página for recarregada durante uma entrevista, o IVIS permite retomar o treino em andamento. Se houver uma falha temporária na geração de uma pergunta ou avaliação, a tela informa o problema; tente novamente. **Cancelar treino** encerra a sessão sem incluí-la entre os treinos concluídos.

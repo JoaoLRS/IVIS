@@ -42,6 +42,7 @@ public class LimpezaDadosService {
         dados.excluirTreinos(contaId);
         dados.excluirRequisitos(contaId);
         dados.excluirVagas(contaId);
+        dados.excluirMetasHabilidade(contaId);
         dados.excluirHabilidades(contaId);
         dados.excluirTokensRecuperacao(contaId);
         dados.desvincularSessoes(contaId);

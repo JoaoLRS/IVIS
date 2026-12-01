@@ -13,6 +13,15 @@ export interface AvaliacaoPerguntaTreino {
   limitacao: string;
 }
 
+export interface AnaliseRespostaTreino {
+  numero: number;
+  pergunta: string;
+  resposta: string | null;
+  situacao: "CORRETA" | "PARCIAL" | "INCORRETA" | "NAO_RESPONDIDA" | "SEM_ANALISE";
+  explicacao: string | null;
+  respostaEsperada: string | null;
+}
+
 export interface Treino {
   id?: string;
   titulo: string;
@@ -22,8 +31,11 @@ export interface Treino {
   duracao: string;
   pontosFortes?: string;
   melhorias?: string;
+  pontosFortesItens?: string[];
+  melhoriasItens?: string[];
   avaliacaoQualitativa?: boolean;
   nivelConfianca?: "BAIXA" | "MEDIA" | "ALTA";
   limitacoes?: string;
   avaliacoesPorPergunta?: AvaliacaoPerguntaTreino[];
+  analisesPorPergunta?: AnaliseRespostaTreino[];
 }

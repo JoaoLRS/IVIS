@@ -6,7 +6,7 @@ Estas convenções registram o padrão encontrado na suíte e a organização da
 - Centralizar dados, rotas, seletores e textos em `funcoes/constantes.js`; reutilizar funções de apoio em `funcoes/`.
 - Organizar os testes de aceitação de interface por caso de uso em `cdu/`, conforme `etc/cdu/`, inclusive o CDU-16 de requisitos de senha. A API técnica de limpeza de dados é verificada no backend e não pertence aos casos de uso do usuário final. Em geral, os cenários de interface usam `cy.intercept` para controlar respostas e verificar o comportamento do frontend e os dados enviados. Respostas simuladas não comprovam persistência, auditoria ou regras do backend. O CDU-15 é uma exceção: percorre cadastro e contratação reais e consulta o evento persistido no banco `ivis` do Compose.
 - Executar as jornadas em `caminho_feliz/` com frontend, backend, banco e API de IA reais, sem interceptações que substituam respostas. Essas jornadas exigem acesso ao provedor NVIDIA.
-- As jornadas sequenciais usam `testIsolation: false` e `retries: 0`: as etapas compartilham a sessão e dependem das anteriores. Os cenários de CDU mantêm o isolamento padrão.
+- As jornadas sequenciais usam `testIsolation: false` e `retries: 0`: as etapas compartilham a sessão e dependem das anteriores. Os cenários de CDU mantêm o isolamento padrão, exceto fluxos com etapas dependentes da mesma entrevista, desafio ou painel, distribuídas em `it` consecutivos.
 - Verificar resultados visíveis e, nas jornadas reais, recarregar a página quando necessário para comprovar persistência. Evitar esperas fixas; usar asserções com repetição automática ou aliases de requisições.
 - Os hooks em `../support/e2e.js` limpam apenas as contas das fixtures reais e seus dados vinculados, antes e depois das jornadas em `caminho_feliz/` e do CDU-15. A tarefa usa `docker compose exec -T ivis-banco` no mesmo banco da aplicação, sem TRUNCATE. Os e-mails `dadosTeste.aluno.email`, `alunoAtualizadoCaminhoFeliz.email` e `dadosTeste.instituicao.email` são reservados para esses testes. Execute uma suíte por vez; outras contas e o catálogo de planos são preservados.
 
@@ -34,8 +34,16 @@ Use funções com uma responsabilidade clara: preparar respostas, abrir telas,
 informar um campo, confirmar uma ação ou conferir seu resultado. Dados de cenário
 ficam em `funcoes/constantes.js`; requisições e seus contratos ficam nos helpers.
 As verificações de payload devem continuar presentes durante refatorações.
-O padrão de escrita não exige compartilhar estado entre os testes: os CDUs
-continuam isolados e usam respostas simuladas.
+O padrão de escrita não exige compartilhar estado entre os testes: a maioria dos CDUs
+continua isolada e usa respostas simuladas. Em CDU-07, CDU-19 e CDU-26, cada pergunta
+da entrevista de cinco perguntas tem seu próprio `it`.
+
+Os requisitos de melhoria concluídos têm um CDU e um spec por requisito: RM-01/CDU-23,
+RM-02/CDU-24, RM-03/CDU-25, RM-05/CDU-26, RM-07/CDU-21 e RM-09/CDU-22.
+O RM-08 usa o CDU-27 para metas por habilidade.
+O RM-04 usa o CDU-28 para a preferência de tema claro ou escuro.
+As funções reutilizáveis das melhorias de entrevista ficam em
+`funcoes/requisitos-entrevista.js`. Nenhum spec contém comandos `cy`.
 
 ## Executar a suíte
 

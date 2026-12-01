@@ -108,6 +108,10 @@ public interface LimpezaDadosRepository extends Repository<ContaModel, UUID> {
     void excluirVagas(@Param("id") UUID id);
 
     @Modifying
+    @Query(value = "delete from metas_habilidade where codigo_objeto_perfis_aluno=:id", nativeQuery = true)
+    void excluirMetasHabilidade(@Param("id") UUID id);
+
+    @Modifying
     @Query(value = "delete from habilidades where codigo_objeto_perfis_aluno=:id", nativeQuery = true)
     void excluirHabilidades(@Param("id") UUID id);
 

@@ -43,6 +43,38 @@ export interface ResultadoCadastroAlunoInstituicao {
   };
 }
 
+export interface DadosAlunoInstitucional {
+  id: string;
+  tipoConta: "ALUNO";
+  nome: string;
+  email: string;
+  cpf: string;
+  telefone: string;
+  endereco: string;
+}
+
+export interface AtualizacaoAlunoInstitucional {
+  nome: string;
+  email: string;
+  cpf: string;
+  telefone: string;
+  endereco: string;
+  novaSenha?: string | null;
+}
+
+export async function buscarAlunoInstitucional(vinculoId: string): Promise<DadosAlunoInstitucional> {
+  const resposta = await clienteHttp.get<DadosAlunoInstitucional>(`/v1/instituicao/alunos/${vinculoId}`);
+  return resposta.data;
+}
+
+export async function atualizarAlunoInstitucional(vinculoId: string, dados: AtualizacaoAlunoInstitucional, csrf: string): Promise<DadosAlunoInstitucional> {
+  const resposta = await clienteHttp.put<DadosAlunoInstitucional>(`/v1/instituicao/alunos/${vinculoId}`, dados, {
+    withCredentials: true,
+    headers: { "X-XSRF-TOKEN": csrf },
+  });
+  return resposta.data;
+}
+
 export async function listarAlunosInstituicao(): Promise<AlunoVinculado[]> {
   const resposta = await clienteHttp.get<AlunoVinculado[]>("/v1/instituicao/alunos");
   return resposta.data;

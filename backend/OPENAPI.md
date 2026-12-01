@@ -14,6 +14,14 @@ atualizados. Operações protegidas usam `Authorization: Bearer <access-token>`.
 O refresh token é mantido pelo backend em cookie HttpOnly e não deve ser
 copiado para o frontend ou incluído em logs.
 
+## Metas por habilidade
+
+- `GET /api/v1/metas-habilidade`: lista as metas do aluno autenticado com melhor nota, quantidade de avaliações, progresso percentual e situação.
+- `POST /api/v1/metas-habilidade`: recebe `habilidadeId`, `notaAlvo` (1–100) e `prazo` (`AAAA-MM-DD`, de hoje até um ano). Exige Bearer e CSRF.
+- `DELETE /api/v1/metas-habilidade/{id}`: exclui uma meta do próprio aluno. Exige Bearer e CSRF.
+
+O progresso é recalculado na consulta com as avaliações dos treinos por habilidades concluídos após a criação da meta e até o prazo. Habilidades de outro aluno e metas de outro aluno não são acessíveis. Treinos novos guardam também o identificador da habilidade; treinos antigos são compatibilizados pelo nome e nível registrados.
+
 ## Planos e contratação simulada
 
 - `GET /api/v1/planos`: catálogo público de ofertas ativas, ordenado por modalidade,

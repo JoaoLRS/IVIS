@@ -3,6 +3,7 @@ package br.ivis.ai;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -14,6 +15,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterAll;
@@ -30,6 +33,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -64,6 +68,15 @@ class IaControllerIntegracaoTest {
     @org.springframework.beans.factory.annotation.Autowired
     private JwtEncoder codificadorJwt;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private br.ivis.identity.repository.SessaoRepository sessoes;
+
+    @MockitoBean
+    private br.ivis.daily.DesafioService desafioService;
+
+    @MockitoBean
+    private br.ivis.identity.service.IndicadoresService indicadoresService;
+
     private final HttpClient clienteHttp = HttpClient.newHttpClient();
 
     @DynamicPropertySource
@@ -97,7 +110,7 @@ class IaControllerIntegracaoTest {
                   "vaga": null,
                   "interacoes": [],
                   "numero_pergunta": 1,
-                  "total_perguntas": 3
+                  "total_perguntas": 5
                 }
                 """);
 
@@ -183,13 +196,19 @@ class IaControllerIntegracaoTest {
 
     private String tokenAluno() {
         var agora = java.time.Instant.now();
+        UUID contaId = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
+        UUID sessaoId = UUID.randomUUID();
+        when(sessoes.findById(sessaoId)).thenReturn(Optional.of(
+                new br.ivis.identity.model.SessaoAutenticacaoModel(
+                        sessaoId, contaId, UUID.randomUUID().toString(), agora.plusSeconds(3600), agora)));
         return codificadorJwt.encode(JwtEncoderParameters.from(
                 org.springframework.security.oauth2.jwt.JwsHeader.with(MacAlgorithm.HS256).build(),
                 JwtClaimsSet.builder()
                         .issuer("ivis")
-                        .subject("123e4567-e89b-12d3-a456-426614174000")
+                        .subject(contaId.toString())
                         .issuedAt(agora)
                         .expiresAt(agora.plusSeconds(900))
+                        .claim("sid", sessaoId.toString())
                         .claim("tipo_conta", "ALUNO")
                         .build()))
                 .getTokenValue();

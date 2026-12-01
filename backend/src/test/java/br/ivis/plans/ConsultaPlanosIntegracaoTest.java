@@ -149,8 +149,15 @@ class ConsultaPlanosIntegracaoTest {
     private HttpResponse<String> obter(String caminho, UUID conta) throws Exception {
         var pedido = HttpRequest.newBuilder(URI.create("http://localhost:" + porta + "/api/v1" + caminho));
         if (conta != null) {
+            UUID sessaoId = UUID.randomUUID();
+            bancoDados.update("""
+                    insert into sessoes_autenticacao
+                        (objeto, codigo_objeto_contas, hash_token_renovacao, expira_em)
+                    values (?, ?, ?, now() + interval '1 hour')
+                    """, sessaoId, conta, UUID.randomUUID().toString());
             var declaracoes = JwtClaimsSet.builder().issuer("ivis").subject(conta.toString())
-                    .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(60)).build();
+                    .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(60))
+                    .claim("sid", sessaoId.toString()).build();
             String token = codificador.encode(JwtEncoderParameters.from(
                     JwsHeader.with(MacAlgorithm.HS256).build(), declaracoes)).getTokenValue();
             pedido.header("Authorization", "Bearer " + token);

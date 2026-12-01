@@ -3,15 +3,10 @@ import { onMounted, ref } from "vue";
 import {
   ArrowRight,
   BadgeCheck,
-  Building2,
-  CalendarDays,
   CircleHelp,
   GraduationCap,
   RefreshCw,
-  Sparkles,
-  Users,
 } from "lucide-vue-next";
-import CabecalhoPagina from "../componentes/CabecalhoPagina.vue";
 import { clienteHttp } from "../servicos/clienteHttp";
 
 interface Plano {
@@ -61,11 +56,12 @@ onMounted(carregar);
 
 <template>
   <main class="my-plan-page">
-    <CabecalhoPagina
-      eyebrow="SEU ACESSO"
-      titulo="Meu plano"
-      descricao="Consulte a validade e os benefícios do acesso à sua área de treinamento."
-    />
+    <RouterLink to="/inicio" class="plan-back">← Voltar ao início</RouterLink>
+    <header class="plan-page-heading">
+      <span>Seu acesso</span>
+      <h1>Meu plano</h1>
+      <p>Consulte a validade e os benefícios do acesso à sua área de treinamento.</p>
+    </header>
 
     <section v-if="carregando" class="plan-message-card" role="status">
       <span class="plan-message-icon"><RefreshCw :size="20" /></span>
@@ -89,7 +85,7 @@ onMounted(carregar);
     <section v-else-if="!planos.length" class="plan-message-card plan-message-card--empty">
       <span class="plan-message-icon"><GraduationCap :size="22" /></span>
       <div class="plan-message-copy">
-        <span class="plan-card-kicker">ACESSO IVIS</span>
+        <span class="plan-card-kicker">Acesso IVIS</span>
         <h2>Nenhum plano vigente</h2>
         <p>Escolha uma modalidade para liberar seus treinamentos e acompanhar seu desenvolvimento.</p>
         <RouterLink class="plan-action-link" to="/planos">
@@ -102,12 +98,8 @@ onMounted(carregar);
       <article v-for="plano in planos" :key="plano.contratoId" class="plan-access-card">
         <header class="plan-access-header">
           <div class="plan-access-identity">
-            <span class="plan-access-icon">
-              <Building2 v-if="acessoInstitucional(plano)" :size="23" />
-              <GraduationCap v-else :size="24" />
-            </span>
             <div>
-              <span class="plan-card-kicker">{{ acessoInstitucional(plano) ? "ACESSO INSTITUCIONAL" : "ACESSO INDIVIDUAL" }}</span>
+              <span class="plan-access-label">{{ acessoInstitucional(plano) ? "Acesso institucional" : "Acesso individual" }}</span>
               <h2>{{ plano.nomePlano }}</h2>
               <p>{{ acessoInstitucional(plano) ? "Acesso por vínculo institucional" : "Plano próprio" }}</p>
             </div>
@@ -117,21 +109,18 @@ onMounted(carregar);
 
         <div class="plan-details-grid">
           <section class="plan-detail-tile">
-            <span class="plan-detail-icon"><CalendarDays :size="17" /></span>
             <div>
               <span class="plan-detail-label">Validade</span>
               <strong>{{ formatarValidade(plano.expiraEm) }}</strong>
             </div>
           </section>
           <section v-if="plano.condicoesTitular" class="plan-detail-tile">
-            <span class="plan-detail-icon"><Users :size="17" /></span>
             <div>
               <span class="plan-detail-label">Vagas de alunos </span>
               <strong>{{ plano.condicoesTitular.quantidadeVagas ?? "Ilimitadas" }}</strong>
             </div>
           </section>
           <section class="plan-detail-tile">
-            <span class="plan-detail-icon"><Sparkles :size="17" /></span>
             <div>
               <span class="plan-detail-label">Modalidade</span>
               <strong>{{ acessoInstitucional(plano) ? "Institucional" : "Individual" }}</strong>
@@ -141,11 +130,7 @@ onMounted(carregar);
 
         <section class="plan-benefits">
           <header>
-            <div>
-              <span class="plan-card-kicker">INCLUÍDO NO SEU ACESSO</span>
-              <h3>Benefícios do plano</h3>
-            </div>
-            <BadgeCheck :size="20" aria-hidden="true" />
+            <h3>Benefícios do plano</h3>
           </header>
           <ul v-if="plano.beneficios.length">
             <li v-for="beneficio in plano.beneficios" :key="beneficio">
@@ -162,9 +147,54 @@ onMounted(carregar);
 
 <style scoped>
 .my-plan-page {
-  width: min(100%, 1040px);
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 8px 0 48px;
+  padding: 28px 28px 80px;
+  color: #141b39;
+}
+
+.plan-back {
+  color: #5d4fd1;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.plan-back:hover,
+.plan-action-link:hover {
+  text-decoration: underline;
+}
+
+.plan-back:focus-visible,
+.plan-action-link:focus-visible,
+.plan-retry-button:focus-visible {
+  outline: 3px solid #aaa1f4;
+  outline-offset: 3px;
+}
+
+.plan-page-heading {
+  margin: 28px 0 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #e0e4ed;
+}
+
+.plan-page-heading > span {
+  color: #5d4fd1;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.plan-page-heading h1 {
+  margin: 10px 0 8px;
+  font-size: clamp(1.9rem, 3vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+
+.plan-page-heading p {
+  margin: 0;
+  color: #657089;
+  line-height: 1.6;
 }
 
 .plan-list {
@@ -174,152 +204,118 @@ onMounted(carregar);
 
 .plan-access-card,
 .plan-message-card {
-  overflow: hidden;
-  border: 1px solid #e0e2ea;
-  border-radius: 14px;
+  border: 1px solid #dfe3ee;
   background: #fff;
-  box-shadow: 0 12px 30px #2727470b;
+}
+
+.plan-access-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
+  grid-template-rows: auto 1fr;
+  border-top: 4px solid #5d50d6;
 }
 
 .plan-access-header {
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 18px;
-  padding: 26px 28px 24px;
-  border-bottom: 1px solid #eaebf1;
+  padding: 28px 32px 20px;
 }
 
 .plan-access-identity {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  min-width: 0;
 }
 
-.plan-access-icon,
-.plan-message-icon {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
-  place-items: center;
-  border-radius: 12px;
-  background: #f0edff;
-  color: #5c4bd4;
-}
-
+.plan-access-label,
 .plan-card-kicker {
   display: block;
-  margin-bottom: 7px;
-  color: #5f50cb;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
+  margin-bottom: 9px;
+  color: #5143c8;
+  font-size: .88rem;
+  font-weight: 800;
 }
 
 .plan-access-header h2,
 .plan-message-card h2 {
   margin: 0;
-  color: #292a35;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.35;
+  color: #141b39;
+  font-size: 1.55rem;
+  line-height: 1.25;
 }
 
 .plan-access-header p,
 .plan-message-card p {
-  margin: 7px 0 0;
-  color: #626477;
-  font-size: 13px;
+  margin: 9px 0 0;
+  color: #657089;
   line-height: 1.6;
 }
 
 .plan-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  padding: 7px 10px;
+  gap: 7px;
+  flex: none;
+  padding: 8px 11px;
   border: 1px solid #cce8d7;
-  border-radius: 99px;
   background: #f0faf4;
   color: #247447;
-  font-size: 11px;
+  font-size: .82rem;
   font-weight: 700;
 }
 
 .plan-details-grid {
+  grid-column: 1;
+  grid-row: 2;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 20px 28px;
-  border-bottom: 1px solid #eaebf1;
-  background: #fafafe;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+  align-content: start;
+  padding: 0 32px 28px;
 }
 
 .plan-detail-tile {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
   min-width: 0;
-  padding: 14px;
-  border: 1px solid #e7e6f1;
-  border-radius: 10px;
-  background: #fff;
-}
-
-.plan-detail-icon {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  place-items: center;
-  border-radius: 8px;
-  background: #f5f3ff;
-  color: #5e4fd0;
+  padding: 17px 0 0;
+  border-top: 1px solid #e5e7f0;
 }
 
 .plan-detail-tile > div {
   display: grid;
-  gap: 5px;
-  min-width: 0;
+  gap: 6px;
 }
 
 .plan-detail-label {
-  color: #707284;
-  font-size: 11px;
+  color: #657089;
+  font-size: .84rem;
 }
 
 .plan-detail-tile strong {
   overflow-wrap: anywhere;
-  color: #292a35;
-  font-size: 13px;
-  font-weight: 700;
+  color: #141b39;
+  font-size: 1rem;
+  line-height: 1.4;
 }
 
 .plan-benefits {
-  padding: 22px 28px 26px;
-}
-
-.plan-benefits > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #5e4fd0;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  padding: 30px 32px;
+  border-left: 1px solid #e5e7f0;
 }
 
 .plan-benefits h3 {
-  margin: 0;
-  color: #292a35;
-  font-size: 16px;
-  font-weight: 700;
+  margin: 0 0 18px;
+  color: #141b39;
+  font-size: 1.2rem;
 }
 
 .plan-benefits ul {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 20px;
-  margin: 18px 0 0;
+  gap: 14px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -327,36 +323,42 @@ onMounted(carregar);
 .plan-benefits li {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  color: #505164;
-  font-size: 12px;
+  gap: 10px;
+  color: #45516c;
   line-height: 1.55;
 }
 
 .plan-benefits li svg {
   flex: 0 0 16px;
-  margin-top: 1px;
-  color: #5e9a70;
+  margin-top: 3px;
+  color: #36946a;
 }
 
 .plan-no-benefits {
-  margin-top: 15px !important;
+  color: #657089;
+  line-height: 1.6;
 }
 
 .plan-message-card {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
-  padding: 26px 28px;
+  gap: 18px;
+  padding: 28px 32px;
+}
+
+.plan-message-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  background: #f5f3ff;
+  color: #5d50d6;
 }
 
 .plan-message-card--error .plan-message-icon {
   background: #fff1f1;
   color: #a23949;
-}
-
-.plan-message-card--empty .plan-message-icon {
-  background: #f0edff;
 }
 
 .plan-message-copy {
@@ -374,41 +376,47 @@ onMounted(carregar);
 
 .plan-action-link {
   color: #5849c9;
-  font-size: 13px;
   font-weight: 700;
   text-decoration: none;
 }
 
-.plan-action-link:hover {
-  color: #3e32a6;
-  text-decoration: underline;
-}
-
-@media (max-width: 700px) {
-  .plan-access-header {
-    flex-direction: column;
-    padding: 22px 20px;
+@media (max-width: 900px) {
+  .plan-access-card {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
   }
 
-  .plan-status {
-    margin-left: 64px;
+  .plan-access-header,
+  .plan-details-grid,
+  .plan-benefits {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .plan-benefits {
+    border-left: 0;
+    border-top: 1px solid #e5e7f0;
+  }
+}
+
+@media (max-width: 600px) {
+  .my-plan-page {
+    padding: 22px 16px 60px;
+  }
+
+  .plan-access-header,
+  .plan-benefits,
+  .plan-message-card {
+    padding: 23px 20px;
+  }
+
+  .plan-access-header {
+    flex-wrap: wrap;
   }
 
   .plan-details-grid {
     grid-template-columns: 1fr;
-    padding: 16px 20px;
-  }
-
-  .plan-benefits {
-    padding: 20px;
-  }
-
-  .plan-benefits ul {
-    grid-template-columns: 1fr;
-  }
-
-  .plan-message-card {
-    padding: 22px 20px;
+    padding: 0 20px 23px;
   }
 }
 </style>

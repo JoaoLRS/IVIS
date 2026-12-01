@@ -30,6 +30,7 @@ DELETE FROM treinamentos WHERE codigo_objeto_perfis_aluno IN (SELECT objeto FROM
 DELETE FROM requisitos_vaga WHERE codigo_objeto_vagas_interesse IN
   (SELECT objeto FROM vagas_interesse WHERE codigo_objeto_perfis_aluno IN (SELECT objeto FROM contas_cypress));
 DELETE FROM vagas_interesse WHERE codigo_objeto_perfis_aluno IN (SELECT objeto FROM contas_cypress);
+DELETE FROM metas_habilidade WHERE codigo_objeto_perfis_aluno IN (SELECT objeto FROM contas_cypress);
 DELETE FROM habilidades WHERE codigo_objeto_perfis_aluno IN (SELECT objeto FROM contas_cypress);
 DELETE FROM tokens_recuperacao_senha WHERE codigo_objeto_contas IN (SELECT objeto FROM contas_cypress);
 UPDATE sessoes_autenticacao SET codigo_objeto_sessoes_autenticacao = NULL

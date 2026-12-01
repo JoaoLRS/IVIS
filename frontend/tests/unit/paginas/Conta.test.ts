@@ -49,12 +49,13 @@ describe("página de conta", () => {
     vi.mocked(atualizarMinhaConta).mockReset();
   });
 
-  it("oferece acesso à página separada de alteração de senha", () => {
+  it("oferece recuperação de senha sem expor o identificador da instituição", () => {
     const pagina = montarPagina();
 
-    expect(pagina.get('a[href="/alterar-senha"]').text()).toContain(
+    expect(pagina.get('a[href="/login?recuperar=1"]').text()).toContain(
       "Alterar senha",
     );
+    expect(pagina.find("#instituicao-conta").exists()).toBe(false);
   });
 
   it.each(["ALUNO", "INSTITUICAO"] as const)(

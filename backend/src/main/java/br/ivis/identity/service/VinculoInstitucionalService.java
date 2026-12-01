@@ -6,6 +6,9 @@ import static br.ivis.identity.dto.ContratoInstitucionalResposta.CriacaoVinculoR
 import static br.ivis.identity.dto.ContratoInstitucionalResposta.CriacaoVinculoPorEmailRequisicao;
 import static br.ivis.identity.dto.ContratoInstitucionalResposta.CadastroAlunoRequisicao;
 import static br.ivis.identity.dto.ContratoInstitucionalResposta.CadastroAlunoResposta;
+import static br.ivis.identity.dto.ContratoInstitucionalResposta.AtualizacaoAlunoRequisicao;
+import static br.ivis.identity.dto.ContratoIdentidade.AtualizacaoContaRequisicao;
+import static br.ivis.identity.dto.ContratoIdentidade.ContaResposta;
 
 import br.ivis.common.error.ExcecaoNegocio;
 import java.time.Instant;
@@ -75,6 +78,30 @@ public class VinculoInstitucionalService {
         return contratos.listarAtivosDaInstituicao(instituicaoId).stream()
                 .map(this::resumirCapacidade)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ContaResposta buscarAlunoVinculado(UUID instituicaoId, UUID vinculoId) {
+        validarInstituicao(instituicaoId);
+        var vinculo = vinculos.findAtivoByIdAndInstituicao(vinculoId, instituicaoId)
+                .orElseThrow(VinculoInstitucionalService::vinculoNaoEncontrado);
+        return identidade.buscarMinhaConta(vinculo.getContaAlunoId());
+    }
+
+    @Transactional
+    public ContaResposta atualizarAlunoVinculado(UUID instituicaoId, UUID vinculoId,
+            AtualizacaoAlunoRequisicao requisicao) {
+        carregarInstituicaoParaAtualizacao(instituicaoId);
+        var vinculo = vinculos.findAtivoByIdAndInstituicao(vinculoId, instituicaoId)
+                .orElseThrow(VinculoInstitucionalService::vinculoNaoEncontrado);
+        UUID alunoId = vinculo.getContaAlunoId();
+        ContaResposta conta = identidade.atualizarMinhaConta(alunoId,
+                new AtualizacaoContaRequisicao(requisicao.nome(), null, null, requisicao.email(),
+                        requisicao.cpf(), requisicao.telefone(), requisicao.endereco(), null));
+        if (requisicao.novaSenha() != null && !requisicao.novaSenha().isBlank()) {
+            identidade.definirSenhaAlunoVinculado(alunoId, requisicao.novaSenha());
+        }
+        return conta;
     }
 
     @Transactional

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import br.ivis.common.error.ExcecaoNegocio;
 import br.ivis.identity.dto.ContratoIdentidade.AtualizacaoContaRequisicao;
+import br.ivis.identity.dto.ContratoIdentidade.CadastroAlunoRequisicao;
 import br.ivis.identity.dto.ContratoIdentidade.LoginRequisicao;
 import br.ivis.identity.dto.ContratoIdentidade.TrocaSenhaRequisicao;
 import br.ivis.identity.model.ContaModel;
@@ -52,6 +53,18 @@ class IdentidadeServiceTest {
         contaId = UUID.randomUUID();
         conta = new ContaModel(contaId, "ALUNO", "aluno@ivis.test", "aluno@ivis.test",
                 "hash-antigo", Instant.now());
+    }
+
+    @Test
+    void telefoneInvalidoImpedeCadastroAntesDePersistirConta() {
+        assertThatThrownBy(() -> servico.cadastrarAluno(new CadastroAlunoRequisicao(
+                "Aluno", "aluno@ivis.test", "12345678909", "12345", "Rua A", "Senha#123")))
+                .isInstanceOfSatisfying(ExcecaoNegocio.class, erro -> {
+                    assertThat(erro.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(erro.getCampos()).extracting("campo").contains("telefone");
+                });
+
+        verify(contas, never()).saveAndFlush(any());
     }
 
     @Test

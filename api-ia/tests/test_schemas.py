@@ -11,7 +11,7 @@ def entrada_pergunta() -> dict:
         "habilidades": [{"nome": "Python", "nivel": 3}],
         "interacoes": [],
         "numero_pergunta": 1,
-        "total_perguntas": 3,
+        "total_perguntas": 5,
     }
 
 
@@ -26,7 +26,7 @@ def test_nivel_da_habilidade_respeita_escala_do_backend(nivel: int) -> None:
 
 def test_numero_da_pergunta_nao_supera_total() -> None:
     entrada = entrada_pergunta()
-    entrada["numero_pergunta"] = 4
+    entrada["numero_pergunta"] = 6
 
     with pytest.raises(ValidationError):
         GerarPerguntaEntrada.model_validate(entrada)

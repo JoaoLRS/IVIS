@@ -27,8 +27,7 @@ const roteador = createRouter({
     {
       path: "/alterar-senha",
       name: "alterar-senha",
-      component: () => import("../paginas/AlterarSenha.vue"),
-      meta: { exigePlano: false },
+      redirect: "/login?recuperar=1",
     },
     {
       path: "/meu-plano",
@@ -79,6 +78,24 @@ const roteador = createRouter({
       meta: { perfil: "INSTITUICAO" },
     },
     {
+      path: "/instituicao/indicadores",
+      name: "indicadores-instituicao",
+      component: () => import("../paginas/IndicadoresInstituicao.vue"),
+      meta: { perfil: "INSTITUICAO" },
+    },
+    {
+      path: "/instituicao/alunos/:id",
+      name: "aluno-institucional",
+      component: () => import("../paginas/AlunoInstitucional.vue"),
+      meta: { perfil: "INSTITUICAO" },
+    },
+    {
+      path: "/meu-desempenho",
+      name: "meu-desempenho",
+      component: () => import("../paginas/MeuDesempenho.vue"),
+      meta: { perfil: "ALUNO", exigePlano: false },
+    },
+    {
       path: "/vagas",
       name: "vagas",
       component: () => import("../paginas/Vagas.vue"),
@@ -91,10 +108,34 @@ const roteador = createRouter({
       meta: { perfil: "ALUNO" },
     },
     {
+      path: "/metas",
+      name: "metas-habilidade",
+      component: () => import("../paginas/MetasHabilidade.vue"),
+      meta: { perfil: "ALUNO" },
+    },
+    {
       path: "/treinos",
       name: "treinos",
       component: () => import("../paginas/Treinos.vue"),
       meta: { perfil: "ALUNO" },
+    },
+    {
+      path: "/desafios/:tecnologia",
+      name: "desafio-apresentacao",
+      component: () => import("../paginas/DesafioApresentacao.vue"),
+      meta: { perfil: "ALUNO" },
+    },
+    {
+      path: "/desafios-historico",
+      name: "desafios-historico",
+      component: () => import("../paginas/DesafiosHistorico.vue"),
+      meta: { perfil: "ALUNO", exigePlano: false },
+    },
+    {
+      path: "/desafios/:tecnologia/tentativas/:id",
+      name: "desafio-editor",
+      component: () => import("../paginas/DesafioEditor.vue"),
+      meta: { perfil: "ALUNO", exigePlano: false },
     },
     {
       path: "/historico",
@@ -130,7 +171,7 @@ export async function verificarAcesso(to: RouteLocationNormalized) {
   const autenticado = await sessao.restaurar();
 
   if (to.meta.publico) {
-    if (autenticado && (to.name === "login" || to.name === "cadastro")) {
+    if (autenticado && (to.name === "cadastro" || (to.name === "login" && to.query.recuperar !== "1"))) {
       return sessao.temPlano
         ? sessao.conta?.tipoConta === "INSTITUICAO"
           ? "/instituicao"

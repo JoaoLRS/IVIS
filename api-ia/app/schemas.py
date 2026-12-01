@@ -29,7 +29,7 @@ class ContextoEntrada(EsquemaBase):
     tipo_contexto: Literal["HABILIDADES", "VAGA"]
     habilidades: list[Habilidade] | None = Field(default=None, max_length=30)
     vaga: Vaga | None = None
-    interacoes: list[Interacao] = Field(max_length=10)
+    interacoes: list[Interacao] = Field(max_length=20)
 
     @model_validator(mode="after")
     def validar_contexto(self) -> "ContextoEntrada":
@@ -45,7 +45,7 @@ class ContextoEntrada(EsquemaBase):
 
 class GerarPerguntaEntrada(ContextoEntrada):
     numero_pergunta: int = Field(ge=1)
-    total_perguntas: int = Field(ge=1, le=10)
+    total_perguntas: int = Field(ge=1, le=20)
 
     @model_validator(mode="after")
     def validar_numero_pergunta(self) -> "GerarPerguntaEntrada":
@@ -68,6 +68,7 @@ class CriterioAvaliacao(EsquemaBase):
 class AvaliacaoPergunta(EsquemaBase):
     numero: int = Field(ge=1)
     pergunta: str = Field(min_length=1, max_length=1000)
+    resposta_referencia: str | None = Field(default=None, max_length=1500)
     criterios: list[CriterioAvaliacao] = Field(max_length=3)
     nivel_confianca: Literal["BAIXA", "MEDIA", "ALTA"]
     limitacao: str = Field(min_length=1, max_length=500)
@@ -97,7 +98,7 @@ class GerarAvaliacaoResposta(EsquemaBase):
     nota: int | None = Field(default=None, ge=0, le=100)
     pontos_fortes: list[str] = Field(max_length=5)
     pontos_melhoria: list[str] = Field(max_length=5)
-    avaliacoes_por_pergunta: list[AvaliacaoPergunta] = Field(max_length=10)
+    avaliacoes_por_pergunta: list[AvaliacaoPergunta] = Field(max_length=20)
     avaliacao_qualitativa: bool
     nivel_confianca: Literal["BAIXA", "MEDIA", "ALTA"]
     limitacoes: str = Field(min_length=1, max_length=1000)

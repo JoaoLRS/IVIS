@@ -3,12 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import RedefinirSenha from "../../../src/paginas/RedefinirSenha.vue";
 import { clienteHttp } from "../../../src/servicos/clienteHttp";
 import { obterTokenCsrf } from "../../../src/servicos/perfilAluno";
+import { useEstadoSessao } from "../../../src/estados/estadoSessao";
 
 vi.mock("../../../src/servicos/clienteHttp", () => ({
   clienteHttp: { get: vi.fn(), post: vi.fn() },
 }));
 vi.mock("../../../src/servicos/perfilAluno", () => ({
   obterTokenCsrf: vi.fn(),
+}));
+vi.mock("../../../src/estados/estadoSessao", () => ({
+  useEstadoSessao: vi.fn(() => ({ encerrarSessaoLocal: vi.fn() })),
 }));
 
 function montarPagina(email = "") {
@@ -35,6 +39,7 @@ describe("página de redefinição de senha", () => {
     vi.mocked(clienteHttp.get).mockReset().mockRejectedValue(new Error("sem autorização"));
     vi.mocked(obterTokenCsrf).mockReset();
     vi.mocked(obterTokenCsrf).mockResolvedValue("csrf-teste");
+    vi.mocked(useEstadoSessao).mockClear();
   });
 
   it("não busca CSRF nem chama a API quando a nova senha é fraca", async () => {
@@ -104,6 +109,7 @@ describe("página de redefinição de senha", () => {
       },
     );
     expect(pagina.get('[role="status"]').text()).toContain("Senha redefinida");
+    expect(vi.mocked(useEstadoSessao).mock.results.at(-1)?.value.encerrarSessaoLocal).toHaveBeenCalledOnce();
     expect(pagina.find("form").exists()).toBe(false);
   });
 
