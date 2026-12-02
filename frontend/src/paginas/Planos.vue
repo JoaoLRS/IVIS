@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import {
   ArrowRight,
   Building2,
@@ -7,12 +7,15 @@ import {
   Clock3,
   GraduationCap,
   LogOut,
+  Moon,
   ShieldCheck,
+  Sun,
   UserRound,
 } from "lucide-vue-next";
 import { RouterLink, useRoute } from "vue-router";
 import { clienteHttp } from "../servicos/clienteHttp";
 import { useEstadoSessao } from "../estados/estadoSessao";
+import { definirTema, temaEscuro } from "../estados/tema";
 
 interface Oferta {
   id: string;
@@ -33,6 +36,11 @@ const ofertas = ref<Oferta[]>([]);
 const carregando = ref(true);
 const erro = ref("");
 const acessoNecessario = rota.query.acesso === "necessario";
+const rotuloTema = computed(() => temaEscuro.value ? "Tema escuro" : "Tema claro");
+
+function alterarTema(evento: Event) {
+  definirTema((evento.target as HTMLInputElement).checked ? "escuro" : "claro");
+}
 
 async function sairDaConta() {
   await sessao.sair();
@@ -87,6 +95,13 @@ onMounted(async () => {
         <nav aria-label="Navegação principal">
           <a href="/#como-funciona">Como funciona</a>
           <RouterLink to="/planos" aria-current="page">Planos</RouterLink>
+          <label class="theme-switch plans-theme-switch">
+            <Moon v-if="temaEscuro" :size="17" aria-hidden="true" />
+            <Sun v-else :size="17" aria-hidden="true" />
+            <span>{{ rotuloTema }}</span>
+            <input type="checkbox" role="switch" :aria-label="rotuloTema" :checked="temaEscuro" @change="alterarTema" />
+            <span class="theme-switch-track" aria-hidden="true" />
+          </label>
           <RouterLink v-if="sessao.conta && sessao.temPlano" to="/inicio"
             ><UserRound :size="16" /> Minha área</RouterLink
           >
@@ -286,6 +301,9 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: clamp(18px, 3vw, 42px);
+}
+.plans-theme-switch {
+  flex: none;
 }
 .plans-header nav a {
   display: inline-flex;
@@ -669,9 +687,17 @@ onMounted(async () => {
   .plans-header-inner {
     width: calc(100% - 32px);
     min-height: 66px;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 0;
   }
   .plans-header nav {
-    gap: 12px;
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .plans-theme-switch > span:not(.theme-switch-track) {
+    display: none;
   }
   .plans-header nav a:first-child {
     display: none;
