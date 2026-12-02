@@ -15,7 +15,7 @@ export function conferirSwitchAntesDaConta() {
     expect($controle.next()).to.have.class("top-menu-profile");
   });
   cy.get(temaCdu.controleDesktop).find('[role="switch"]')
-    .should("have.attr", "aria-label", "Tema escuro");
+    .should("have.attr", "aria-label", "Tema claro");
   cy.get(temaCdu.controleDesktop).find('[role="switch"]').should("not.be.checked");
   cy.get("html").should("have.attr", temaCdu.atributo, temaCdu.claro);
 }
@@ -26,7 +26,9 @@ export function ativarTemaEscuro() {
 
 export function conferirTemaEscuro() {
   cy.get("html").should("have.attr", temaCdu.atributo, temaCdu.escuro);
-  cy.get(temaCdu.controleDesktop).find('[role="switch"]').should("be.checked");
+  cy.get(temaCdu.controleDesktop).find('[role="switch"]')
+    .should("be.checked")
+    .and("have.attr", "aria-label", "Tema escuro");
   cy.get("body").should("have.css", "background-color", temaCdu.fundoEscuro);
 }
 
@@ -47,7 +49,9 @@ export function navegarParaHabilidadesEConferirTema() {
 export function voltarAoTemaClaro() {
   cy.get(temaCdu.controleDesktop).click();
   cy.get("html").should("have.attr", temaCdu.atributo, temaCdu.claro);
-  cy.get(temaCdu.controleDesktop).find('[role="switch"]').should("not.be.checked");
+  cy.get(temaCdu.controleDesktop).find('[role="switch"]')
+    .should("not.be.checked")
+    .and("have.attr", "aria-label", "Tema claro");
   cy.window().then((janela) => {
     expect(janela.localStorage.getItem(temaCdu.chave)).to.eq(temaCdu.claro);
   });
@@ -60,6 +64,8 @@ export function abrirMenuNoCelular() {
 
 export function alternarTemaNoCelular() {
   cy.get(temaCdu.controleMobile).should("be.visible").click();
-  cy.get(temaCdu.controleMobile).find('[role="switch"]').should("be.checked");
+  cy.get(temaCdu.controleMobile).find('[role="switch"]')
+    .should("be.checked")
+    .and("have.attr", "aria-label", "Tema escuro");
   cy.get("html").should("have.attr", temaCdu.atributo, temaCdu.escuro);
 }

@@ -379,7 +379,8 @@ async function cancelar() {
       </div>
 
       <fieldset class="training-question-count">
-        <legend>Quantidade de perguntas</legend>
+        <legend class="visually-hidden">Quantidade de perguntas</legend>
+        <h2 class="training-question-heading">Quantidade de perguntas</h2>
         <p>Escolha a duração do treino. Você terá até 3 minutos para responder a cada pergunta.</p>
         <div class="training-question-options">
           <label v-for="quantidade in opcoesQuantidade" :key="quantidade"

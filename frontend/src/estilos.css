@@ -1400,26 +1400,16 @@ body {
 }
 
 .training-question-count {
-  position: relative;
   min-width: 0;
   margin: 20px 0 0;
-  padding: 24px 20px 20px;
+  padding: 20px;
   border: 1px solid #dce0ec;
   border-radius: 4px;
   background: #fff;
 }
 
-.training-question-count legend {
-  position: absolute;
-  top: 0;
-  left: 12px;
-  display: block;
-  width: max-content;
-  max-width: calc(100% - 24px);
-  margin: 0;
-  padding: 0 8px;
-  transform: translateY(-50%);
-  background: #fff;
+.training-question-heading {
+  margin: 0 0 12px;
   color: #171c39;
   font-size: 16px;
   font-weight: 700;
