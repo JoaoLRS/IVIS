@@ -160,13 +160,6 @@
   color: #edf1fb !important;
 }
 
-:root[data-theme="escuro"] body .page-content .context-card-skills,
-:root[data-theme="escuro"] body .page-content .context-card-skills.context-card-selected {
-  border-color: transparent !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
 :root[data-theme="escuro"] body .page-content :is(
   .skill-level, .skill-alert, .training-question-count, .context-empty,
   .chat-thread, .chat-message > div, .feedback-summary-group,
@@ -527,6 +520,11 @@
   background: #172139 !important;
   border-color: #35415d !important;
   color: #edf1fb !important;
+}
+
+:root[data-theme="escuro"] body .public-home .public-nav {
+  background: transparent !important;
+  border: 0 !important;
 }
 
 :root[data-theme="escuro"] body :is(

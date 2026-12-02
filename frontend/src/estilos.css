@@ -1124,13 +1124,6 @@ body {
     box-shadow 0.18s ease;
 }
 
-.context-card-skills,
-.context-card-skills.context-card-selected {
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
 .context-card-selected {
   border-color: #5845c4;
   background: #f5f2ff;

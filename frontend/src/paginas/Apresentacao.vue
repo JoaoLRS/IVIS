@@ -4,12 +4,20 @@ import {
   ArrowUpRight,
   LogOut,
   MessageSquareText,
+  Moon,
+  Sun,
   UserRound,
 } from "lucide-vue-next";
 import { RouterLink } from "vue-router";
 import { useEstadoSessao } from "../estados/estadoSessao";
+import { definirTema, temaEscuro } from "../estados/tema";
 
 const sessao = useEstadoSessao();
+const rotuloTema = computed(() => temaEscuro.value ? "Tema escuro" : "Tema claro");
+
+function alterarTema(evento: Event) {
+  definirTema((evento.target as HTMLInputElement).checked ? "escuro" : "claro");
+}
 
 async function sairDaConta() {
   await sessao.sair();
@@ -45,6 +53,13 @@ const rotuloPrincipal = computed(() => {
         <nav class="public-nav" aria-label="Navegação principal">
           <a href="#como-funciona">Como funciona</a>
           <RouterLink to="/planos">Planos</RouterLink>
+          <label class="theme-switch public-theme-switch">
+            <Moon v-if="temaEscuro" :size="17" aria-hidden="true" />
+            <Sun v-else :size="17" aria-hidden="true" />
+            <span>{{ rotuloTema }}</span>
+            <input type="checkbox" role="switch" :aria-label="rotuloTema" :checked="temaEscuro" @change="alterarTema" />
+            <span class="theme-switch-track" aria-hidden="true" />
+          </label>
           <RouterLink
             v-if="sessao.conta"
             class="public-login"
@@ -182,6 +197,11 @@ const rotuloPrincipal = computed(() => {
   height: auto;
   border: 0;
   background: transparent;
+}
+
+.public-theme-switch {
+  flex: none;
+  font-size: 13px;
 }
 
 .public-nav > a {
@@ -424,9 +444,9 @@ const rotuloPrincipal = computed(() => {
 }
 
 .public-audience {
-  width: min(100% - 48px, 1120px);
-  margin: 0 auto;
-  padding: 68px 0;
+  width: 100%;
+  margin: 0;
+  padding: 68px max(24px, calc((100% - 1120px) / 2));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -518,8 +538,7 @@ const rotuloPrincipal = computed(() => {
     min-height: 0;
   }
   .public-audience {
-    width: min(100% - 40px, 1120px);
-    padding: 48px 0;
+    padding: 48px 20px;
     align-items: stretch;
     flex-direction: column;
   }
@@ -529,8 +548,18 @@ const rotuloPrincipal = computed(() => {
 }
 
 @media (max-width: 480px) {
+  .public-header-inner {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 0;
+  }
   .public-nav {
-    gap: 10px;
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .public-theme-switch > span:not(.theme-switch-track) {
+    display: none;
   }
   .public-nav > a {
     font-size: 11px;
