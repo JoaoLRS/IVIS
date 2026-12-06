@@ -24,7 +24,8 @@ onMounted(async () => {
       <h1>Indicadores da turma</h1>
       <p>Participação, frequência e desempenho dos alunos vinculados.</p>
     </header>
-    <label class="cohort-filter">Turma
+    <label class="cohort-filter">
+      <span>Turma</span>
       <select v-model="contratoId">
         <option value="">Todos os alunos</option>
         <option v-for="(capacidade, indice) in capacidades" :key="capacidade.contratoId" :value="capacidade.contratoId">Turma {{ indice + 1 }}</option>
@@ -42,7 +43,8 @@ onMounted(async () => {
 .indicators-heading span { color: #6050d6; font-size: .82rem; font-weight: 800; letter-spacing: .07em; }
 .indicators-heading h1 { margin: 8px 0; font-size: clamp(2rem,3vw,2.7rem); }
 .indicators-heading p { margin: 0; color: #657089; }
-.cohort-filter { display: grid; gap: 6px; width: min(100%,320px); margin-bottom: 18px; color: #4e5971; font-size: .86rem; font-weight: 700; }
-.cohort-filter select { height: 42px; padding: 0 10px; border: 1px solid #bac3d6; background: #fff; color: #141b39; }
+.cohort-filter { display: grid; gap: 8px; width: min(100%,320px); margin-bottom: 18px; padding: 14px; border: 1px solid #dfe3ee; background: #fff; color: #4e5971; font-size: .86rem; font-weight: 700; }
+.cohort-filter:focus-within { border-color: #6757df; }
+.cohort-filter select { width: 100%; height: 42px; padding: 0 10px; border: 1px solid #bac3d6; background: #fff; color: #141b39; }
 @media(max-width:600px){.indicators-page{padding:28px 16px 48px}}
 </style>

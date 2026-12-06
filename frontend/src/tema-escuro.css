@@ -152,18 +152,12 @@
   .performance-chart-card, .performance-empty, .plan-access-card,
   .plan-message-card, .challenge-panel, .challenge-criteria article,
   .history-summary, .history-list, .history-message, .history-empty,
-  .cohort-filter, .goals-create, .goal-card, .goals-empty
+  .cohort-filter, .goals-create, .goal-card, .goals-empty,
+  .daily-hero, .daily-panel, .daily-facts > div, .daily-bonus
 ) {
   background: #172139 !important;
   border-color: #35415d !important;
   color: #edf1fb !important;
-}
-
-:root[data-theme="escuro"] body .page-content .context-card-skills,
-:root[data-theme="escuro"] body .page-content .context-card-skills.context-card-selected {
-  border-color: transparent !important;
-  background: transparent !important;
-  box-shadow: none !important;
 }
 
 :root[data-theme="escuro"] body .page-content :is(
@@ -213,14 +207,82 @@
   color: #b5c0d8 !important;
 }
 
-:root[data-theme="escuro"] body .page-content .training-question-count legend {
-  background: #1e2b46;
-  color: #fff !important;
-}
-
 :root[data-theme="escuro"] body .page-content .skill-picker-heading > span {
   background: transparent;
   color: #fff !important;
+}
+
+:root[data-theme="escuro"] body .page-content .skill-picker-heading button {
+  color: #c2b8ff;
+}
+
+:root[data-theme="escuro"] body .page-content .skill-picker-heading button:hover {
+  color: #e0daff;
+}
+
+:root[data-theme="escuro"] body .page-content .skill-chip {
+  background: #101a2f !important;
+  border-color: #7180a0 !important;
+  color: #edf1fb !important;
+}
+
+:root[data-theme="escuro"] body .page-content .skill-chip:hover,
+:root[data-theme="escuro"] body .page-content .skill-chip-selected {
+  background: #302b5d !important;
+  border-color: #a99aff !important;
+  color: #fff !important;
+}
+
+:root[data-theme="escuro"] body .page-content .skill-chip small {
+  color: #cbd4eb !important;
+}
+
+:root[data-theme="escuro"] body .page-content .skill-chip:focus-visible,
+:root[data-theme="escuro"] body .page-content .skill-picker-heading button:focus-visible {
+  outline: 2px solid #c5bcff;
+  outline-offset: 2px;
+}
+
+/* Vagas: o aviso e os metadados acompanham a superfície escura dos cartões. */
+:root[data-theme="escuro"] body .page-content :is(.opportunity-alert, .skill-alert) {
+  background: #1e2b46 !important;
+  border-color: #3b4b6b !important;
+  color: #edf1fb !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(.opportunity-alert, .skill-alert) strong {
+  color: #f3f5ff !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .opportunity-alert p, .skill-alert p, .company-meta
+) {
+  color: #b5c0d8 !important;
+}
+
+/* Feedback: rótulos e listas devem ser legíveis nos painéis de resumo. */
+:root[data-theme="escuro"] body .page-content .feedback-panel-label {
+  color: #edf1fb !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .feedback-summary-group li, .feedback-summary-group p,
+  .feedback-summary-empty, .feedback-meta
+) {
+  color: #c7d1e7 !important;
+}
+
+/* Meu plano: descrições e benefícios seguem a paleta dos cartões escuros. */
+:root[data-theme="escuro"] body .page-content :is(
+  .plan-detail-label, .plan-benefits li, .plan-no-benefits
+) {
+  color: #c7d1e7 !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .plan-detail-tile, .plan-benefits
+) {
+  border-color: #35415d !important;
 }
 
 :root[data-theme="escuro"] body .page-content :is(
@@ -329,8 +391,7 @@
 :root[data-theme="escuro"] body .page-content :is(
   .history-item:hover, .home-action-card:hover, .daily-home-card:hover,
   .institution-insights:hover, .context-card-selected,
-  .vacancy-option-selected, .training-question-option-selected,
-  .skill-chip-selected
+  .vacancy-option-selected, .training-question-option-selected
 ) {
   background: #243252 !important;
   border-color: #8f80e5 !important;
@@ -389,6 +450,64 @@
   color: #111b30 !important;
 }
 
+/* Desafios: textos claros precisam de superfícies escuras em todos os cartões. */
+:root[data-theme="escuro"] body .page-content :is(
+  .daily-summary, .daily-section-heading, .daily-ranking-tabs,
+  .daily-ranking li, .daily-bonus > div, .challenge-metrics,
+  .challenge-metrics div, .history-summary > div + div
+) {
+  border-color: #35415d !important;
+}
+
+:root[data-theme="escuro"] body .page-content .challenge-metrics div {
+  background: #172139 !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .daily-hero h1, .daily-section-heading h2, .daily-bonus-heading h3,
+  .daily-facts strong, .daily-bonus strong, .daily-score-pending,
+  .daily-ranking li > strong, .daily-rank-name,
+  .daily-summary-label, .daily-score strong
+) {
+  color: #f3f5ff !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .daily-section-heading > span, .daily-guide > p,
+  .daily-facts span, .daily-bonus-heading p, .daily-bonus span,
+  .daily-score span, .daily-ranking li > strong small,
+  .daily-rank-name small, .daily-loading,
+  .challenge-work-head span, .challenge-actions span,
+  .challenge-total span, .challenge-metrics span,
+  .history-summary span, .history-list-heading span
+) {
+  color: #b5c0d8 !important;
+}
+
+:root[data-theme="escuro"] body .page-content :is(
+  .daily-language, .daily-rank-position, .daily-ranking-tabs button.active,
+  .challenge-criteria b
+) {
+  color: #c2b8ff !important;
+}
+
+:root[data-theme="escuro"] body .page-content .daily-ranking-tabs button:not(.active) {
+  color: #b5c0d8;
+}
+
+:root[data-theme="escuro"] body .page-content .daily-me {
+  background: #263351 !important;
+}
+
+:root[data-theme="escuro"] body .page-content .daily-primary {
+  background: #6757df;
+  color: #fff !important;
+}
+
+:root[data-theme="escuro"] body .page-content .daily-primary:hover {
+  background: #7768ee;
+}
+
 /* Páginas públicas de compra e apresentação também acompanham a preferência. */
 :root[data-theme="escuro"] body :is(
   .public-nav, .public-benefits, .public-benefit-card, .public-audience,
@@ -401,6 +520,11 @@
   background: #172139 !important;
   border-color: #35415d !important;
   color: #edf1fb !important;
+}
+
+:root[data-theme="escuro"] body .public-home .public-nav {
+  background: transparent !important;
+  border: 0 !important;
 }
 
 :root[data-theme="escuro"] body :is(
