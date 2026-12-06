@@ -66,9 +66,11 @@ services:
       IVIS_CORS_ORIGENS: https://${IVIS_DOMINIO:-ivis-ia.duckdns.org}
       IVIS_URL_REDEFINICAO_SENHA: https://${IVIS_DOMINIO:-ivis-ia.duckdns.org}/redefinir-senha
       # Sem Mailpit e sem SMTP na demonstração (limitação documentada): o backend registra
-      # o erro de envio e a resposta ao usuário continua neutra.
-      IVIS_EMAIL_BOAS_VINDAS_HABILITADO: "false"
-      IVIS_EMAIL_CONFIRMACAO_HABILITADA: "false"
+           # Mailpit captura os e-mails (demonstração); a interface só é acessível por túnel SSM.
+      IVIS_EMAIL_BOAS_VINDAS_HABILITADO: "true"
+      IVIS_EMAIL_CONFIRMACAO_HABILITADA: "true"
+      IVIS_SMTP_HOST: ivis-mailpit
+      IVIS_SMTP_PORTA: 1025
       # IVIS_LIMPEZA_CHAVE não é passada de propósito: a API de limpeza não existe em prod.
     ports:
       # Métricas Prometheus (porta de gerenciamento). Fora do Caddy; no grupo de segurança
@@ -80,6 +82,8 @@ services:
     depends_on:
       api-ia:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     healthcheck:
       # Verificação de porta, sem depender de curl na imagem (a conferir na primeira subida).
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8081'"]
@@ -105,6 +109,16 @@ services:
       timeout: 5s
       start_period: 10s
       retries: 6
+    logging: *registro-de-logs
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: ivis-mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      - rede-web
     logging: *registro-de-logs
     restart: unless-stopped
 
