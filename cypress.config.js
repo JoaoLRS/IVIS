@@ -11,7 +11,7 @@ export default {
   requestTimeout: 10000,
   responseTimeout: 30000,
   retries: { runMode: 2, openMode: 0 },
-
+  keystrokeDelay: 25,
   e2e: {
     baseUrl: "http://localhost:8080",
     specPattern: "cypress/e2e/**/*.cy.{js,ts}",
